@@ -1,0 +1,232 @@
+import json
+import re
+from urllib.parse import urlparse
+
+import requests
+from bs4 import BeautifulSoup
+
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept-Language": "en-IN,en;q=0.9",
+    "Accept": (
+        "text/html,application/xhtml+xml,application/xml;q=0.9,"
+        "image/avif,image/webp,*/*;q=0.8"
+    ),
+}
+
+BLOCK_MARKERS = (
+    "robot check",
+    "api-services-support@amazon.com",
+    "enter the characters you see below",
+    "type the characters you see in this image",
+    "sorry, we just need to make sure you're not a robot",
+    "errors/validatecaptcha",
+)
+
+
+def make_session():
+    session = requests.Session()
+    session.headers.update(HEADERS)
+    return session
+
+
+def fetch_html(url, session=None):
+    session = session or requests.Session()
+    headers = HEADERS if not session.headers.get("User-Agent") else None
+    resp = session.get(url, headers=headers, timeout=20)
+    resp.raise_for_status()
+    return resp.text
+
+
+def parse_price(text):
+    if not text:
+        return None
+    text = text.replace("\u20b9", " ").replace("rs.", " ").replace("rs", " ")
+    match = re.search(r"\d[\d,]*(?:\.\d+)?", text)
+    if not match:
+        return None
+    return float(match.group(0).replace(",", ""))
+
+
+def _first(soup, selectors):
+    for selector in selectors:
+        node = soup.select_one(selector)
+        if node and node.get_text(strip=True):
+            return node.get_text(strip=True)
+    return None
+
+
+def _meta_content(soup, selectors):
+    for selector in selectors:
+        node = soup.select_one(selector)
+        if not node:
+            continue
+        value = node.get("content") or node.get_text(strip=True)
+        if value and value.strip():
+            return value.strip()
+    return None
+
+
+def _jsonld_products(soup):
+    products = []
+    for script in soup.find_all("script", type="application/ld+json"):
+        raw = (script.string or script.get_text() or "").strip()
+        if not raw:
+            continue
+        try:
+            data = json.loads(raw)
+        except (ValueError, TypeError):
+            continue
+        stack = data if isinstance(data, list) else [data]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, dict):
+                node_type = node.get("@type")
+                types = node_type if isinstance(node_type, list) else [node_type]
+                if any(t in ("Product", "IndividualProduct", "ProductGroup") for t in types if isinstance(t, str)):
+                    products.append(node)
+                for value in node.values():
+                    if isinstance(value, (dict, list)):
+                        stack.append(value)
+            elif isinstance(node, list):
+                stack.extend(node)
+    return products
+
+
+def _price_from_offers(offers):
+    if isinstance(offers, list):
+        for offer in offers:
+            price = _price_from_offers(offer)
+            if price is not None:
+                return price
+        return None
+    if isinstance(offers, dict):
+        for key in ("price", "lowPrice", "highPrice"):
+            if offers.get(key) is not None:
+                price = parse_price(str(offers[key]))
+                if price is not None:
+                    return price
+        if "offers" in offers:
+            return _price_from_offers(offers["offers"])
+        return None
+    if isinstance(offers, (int, float, str)):
+        return parse_price(str(offers))
+    return None
+
+
+def parse_jsonld(soup):
+    name = None
+    price = None
+    for product in _jsonld_products(soup):
+        if name is None and isinstance(product.get("name"), str) and product["name"].strip():
+            name = product["name"].strip()
+        if price is None and "offers" in product:
+            price = _price_from_offers(product["offers"])
+        if name and price is not None:
+            break
+    return name, price
+
+
+def parse_amazon(soup):
+    name = _first(soup, ["#productTitle"])
+    price_text = _first(
+        soup,
+        [
+            "#corePrice_feature_div .a-offscreen",
+            ".priceToPay .a-offscreen",
+            "span.a-price > span.a-offscreen",
+            "#priceblock_ourprice",
+            "#priceblock_dealprice",
+        ],
+    )
+    price = parse_price(price_text)
+    if price is None or not name:
+        ld_name, ld_price = parse_jsonld(soup)
+        name = name or ld_name
+        if price is None:
+            price = ld_price
+    return name, price
+
+
+def parse_flipkart(soup):
+    name = _first(
+        soup,
+        [
+            "span.VU-ZE",
+            "span.B_NuCI",
+            "h1 span",
+            "h1",
+        ],
+    )
+    price_text = _first(
+        soup,
+        [
+            "div.Nx9bqj",
+            "div._30jeq3",
+            "div._16Jk6d",
+            "[class*='Nx9bqj']",
+        ],
+    )
+    price = parse_price(price_text)
+    ld_name, ld_price = parse_jsonld(soup)
+    if price is None:
+        price = ld_price
+    if not name:
+        name = ld_name
+    return name, price
+
+
+def parse_generic(soup):
+    name = _first(soup, ["h1"])
+    price_text = _meta_content(
+        soup,
+        [
+            'meta[property="product:price:amount"]',
+            'meta[property="og:price:amount"]',
+            '[itemprop="price"]',
+        ],
+    )
+    price = parse_price(price_text)
+    ld_name, ld_price = parse_jsonld(soup)
+    if not name:
+        name = ld_name
+    if price is None:
+        price = ld_price
+    return name, price
+
+
+def scrape(url, session=None):
+    result = {"ok": False, "name": None, "price": None, "error": None}
+    try:
+        html = fetch_html(url, session=session)
+    except requests.RequestException as exc:
+        result["error"] = f"fetch failed: {exc}"
+        return result
+
+    lowered = html.lower()
+    if any(marker in lowered for marker in BLOCK_MARKERS):
+        result["error"] = "blocked by site (captcha/robot check)"
+        return result
+
+    soup = BeautifulSoup(html, "lxml")
+    host = (urlparse(url).hostname or "").lower()
+
+    if "amazon." in host:
+        name, price = parse_amazon(soup)
+    elif "flipkart." in host:
+        name, price = parse_flipkart(soup)
+    else:
+        name, price = parse_generic(soup)
+
+    result["name"] = name
+    result["price"] = price
+    if price is None:
+        page_title = soup.title.get_text(strip=True) if soup.title else ""
+        result["error"] = f"price not found (page title: {page_title[:80]!r})"
+        return result
+
+    result["ok"] = True
+    return result

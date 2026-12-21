@@ -1,0 +1,23 @@
+# Environment and secrets
+.venv/
+.env
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Runtime data and logs
+prices.db
+prices.db-journal
+prices.db-wal
+prices.db-shm
+tracker.log
+charts/
+*.png
+
+# Editors and OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
