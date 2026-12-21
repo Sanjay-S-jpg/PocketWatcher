@@ -12,3 +12,5 @@
 2026-12-21 20:33:55 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T20:33:55+05:30 price=1219.00
 2026-12-21 21:12:32 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T21:12:32+05:30 price=11999.00
 2026-12-21 21:12:33 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T21:12:33+05:30 price=1219.00
+2026-12-21 21:14:10 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T21:14:10+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-21 21:14:11 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T21:14:11+05:30 price=1219.00
