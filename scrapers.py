@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from urllib.parse import urlparse
 
 import requests
@@ -26,6 +27,15 @@ BLOCK_MARKERS = (
     "sorry, we just need to make sure you're not a robot",
     "errors/validatecaptcha",
 )
+
+RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_DELAYS = (4, 10)
+BROWSER_RETRY_DELAY = 6
+
+
+def _is_blocked(html):
+    lowered = html.lower()
+    return any(marker in lowered for marker in BLOCK_MARKERS)
 
 
 def make_session():
@@ -239,30 +249,51 @@ def scrape(url, session=None):
     fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
 
     html = None
-    try:
-        html = fetch_html(url, session=session)
-    except requests.RequestException as exc:
-        result["error"] = f"fetch failed: {exc}"
-
-    blocked = False
-    if html is not None:
-        lowered = html.lower()
-        blocked = any(marker in lowered for marker in BLOCK_MARKERS)
-        if blocked:
+    for attempt in range(len(RETRY_DELAYS) + 1):
+        last_attempt = attempt == len(RETRY_DELAYS)
+        try:
+            candidate = fetch_html(url, session=session)
+        except requests.RequestException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status is not None and 400 <= status < 500 and status != 429:
+                result["error"] = f"fetch failed: {exc}"
+                return result
+            result["error"] = f"fetch failed: {exc}"
+            if not last_attempt:
+                time.sleep(RETRY_DELAYS[attempt])
+                continue
+            break
+        if _is_blocked(candidate):
             result["error"] = "blocked by site (captcha/robot check)"
+            if not last_attempt:
+                time.sleep(RETRY_DELAYS[attempt])
+                continue
+            break
+        html = candidate
+        result["error"] = None
+        break
 
-    if html is None or blocked:
+    if html is None:
         if not fallback:
             return result
-        try:
-            html = fetch_html_playwright(url)
-        except Exception as exc:
-            previous = result["error"] or "fetch failed"
-            result["error"] = f"{previous}; browser fallback failed: {exc}"
-            return result
-        lowered = html.lower()
-        if any(marker in lowered for marker in BLOCK_MARKERS):
-            result["error"] = "blocked by site (captcha/robot check, also in headless browser)"
+        previous = result["error"] or "fetch failed"
+        browser_error = None
+        for attempt in range(2):
+            try:
+                candidate = fetch_html_playwright(url)
+            except Exception as exc:
+                browser_error = exc
+                if "not installed" in str(exc):
+                    break
+            else:
+                if not _is_blocked(candidate):
+                    html = candidate
+                    break
+                browser_error = "blocked by site (captcha/robot check)"
+            if attempt == 0:
+                time.sleep(BROWSER_RETRY_DELAY)
+        if html is None:
+            result["error"] = f"{previous}; browser fallback failed: {browser_error}"
             return result
 
     soup = BeautifulSoup(html, "lxml")
