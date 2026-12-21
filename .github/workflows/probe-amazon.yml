@@ -1,4 +1,4 @@
-name: Probe Amazon via Playwright
+﻿name: Probe Amazon via Playwright
 
 on:
   push:
@@ -19,7 +19,7 @@ jobs:
           python-version: "3.11"
       - name: Install Playwright
         run: |
-          python -m pip install --quiet playwright beautifulsoup4 lxml
+          python -m pip install --quiet playwright beautifulsoup4 lxml requests
           python -m playwright install --with-deps chromium
       - name: Probe
         run: |
@@ -74,6 +74,7 @@ jobs:
           print(json.dumps(out, indent=2, ensure_ascii=False))
           PY
       - name: Commit result
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
