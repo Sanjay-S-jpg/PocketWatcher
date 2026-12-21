@@ -1,6 +1,6 @@
 # ProdEstimator
 
-A small personal price tracker for Amazon.in and Flipkart links. It checks your chosen products twice a day, stores every price reading in SQLite, sends Telegram alerts with a graph when a buying rule matches, and gives rough "when might it drop" hints. A local web dashboard lets you add products, review prices, and trigger checks manually.
+A personal price tracker for Amazon.in and Flipkart links. It checks your chosen products three times a day in the cloud (GitHub Actions) at 9:00 AM, 1:00 PM and 9:00 PM IST, stores every price reading in SQLite, sends Telegram alerts with a graph when a buying rule matches, and gives rough "when might it drop" hints. A web dashboard (GitHub Pages, plus an optional local Flask version) lets you add products, review prices, and trigger checks manually.
 
 ## Features
 
@@ -17,103 +17,159 @@ A small personal price tracker for Amazon.in and Flipkart links. It checks your 
 - "Looking ahead" hints:
   - Next likely big sale from a calendar of typical Indian sale windows (low confidence).
   - Dip-pattern analysis after 60+ days of readings and 3+ dips (low confidence).
-- Weekly Telegram report of hints and patterns (Sunday 1:00 PM).
-- Local Flask dashboard: add/delete products, view stats, check one or all products now.
-- Windows Task Scheduler tasks for automatic daily runs, weekly report, and dashboard auto-start at logon.
+- Weekly Telegram report of hints and patterns (Sunday 1:00 PM IST).
+- Cloud dashboard on GitHub Pages: view products and prices, add/remove products and trigger checks from the browser.
+- Optional local Flask dashboard for development/offline use.
 
 ## Project structure
 
 ```
 ProdEstimator/
-  products.csv        tracked products: product_id, name, url, target_price
-  main.py             runs one full check cycle
-  scrapers.py         fetches pages and extracts product name + price
-  database.py         SQLite schema and helpers (prices.db)
-  rules.py            alert rule evaluation and summary stats
-  notify.py           alert captions, Matplotlib charts, Telegram sending
-  predictions.py      sale hints, dip-pattern analysis, weekly report
-  web.py              local Flask dashboard server and JSON API
-  templates/
-    index.html        dashboard frontend (HTML/CSS/JS)
-  prices.db           SQLite database (created automatically, git-ignored)
-  tracker.log         run log (created automatically, git-ignored)
-  .env                Telegram token and chat ID (private, git-ignored)
-  requirements.txt    Python dependencies
+  products.csv          tracked products: product_id, name, url, target_price
+  main.py               runs one full check cycle
+  scrapers.py           fetches pages and extracts product name + price
+  database.py           SQLite schema and helpers
+  rules.py              alert rule evaluation and summary stats
+  notify.py             alert captions, Matplotlib charts, Telegram sending
+  predictions.py        sale hints, dip-pattern analysis, weekly report
+  export_state.py       writes state/state.json for the online dashboard
+  state/
+    prices.db           cloud copy of the price database
+    tracker.log         cloud copy of the run log
+    state.json          dashboard data snapshot (written after every check)
+  trigger.txt           touched by the dashboard to start a check via GitHub Actions
+  docs/
+    index.html          static GitHub Pages dashboard (reads/writes repo via GitHub API)
+  .github/workflows/
+    check.yml           scheduled checks + manual trigger + state commit
+    weekly-report.yml   scheduled weekly Telegram report
+  web.py                optional local Flask dashboard server and JSON API
+  templates/index.html  local dashboard frontend
+  .env                  Telegram token and chat ID for local runs (private, git-ignored)
+  prices.db             local SQLite database (git-ignored)
+  tracker.log           local run log (git-ignored)
+  requirements.txt      Python dependencies
   .gitignore
 ```
 
-## Requirements
+## Cloud setup (GitHub Actions + GitHub Pages)
 
-- Windows with Python 3.11+ (tested on Python 3.11.9)
-- Internet access
-- Telegram account and a bot created with @BotFather
+The repository is public, which gives unlimited GitHub Actions minutes for standard runners. Each check run takes about a minute.
 
-## Setup
+### 1. Add repository secrets
 
-1. Create and activate a virtual environment, then install dependencies:
+In GitHub: **Settings -> Secrets and variables -> Actions -> New repository secret**:
 
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   ```
+| Secret | Value |
+|---|---|
+| `TELEGRAM_BOT_TOKEN` | Bot token from @BotFather |
+| `TELEGRAM_CHAT_ID` | Your Telegram chat ID |
 
-2. Create `.env` in the project root with your Telegram credentials:
+`.env` is not in the repository; workflows read these secrets as environment variables. To find your chat ID, send `/start` to your bot and open `https://api.telegram.org/bot<TOKEN>/getUpdates`, then read `message.chat.id`.
 
-   ```env
-   TELEGRAM_BOT_TOKEN=your_bot_token_here
-   TELEGRAM_CHAT_ID=your_chat_id_here
-   ```
+### 2. Workflows
 
-   To get the chat ID: start a chat with your bot on Telegram, send `/start`, then call `https://api.telegram.org/bot<TOKEN>/getUpdates` and read `message.chat.id`.
+| Workflow | Schedule (IST) | Cron (UTC) | What it does |
+|---|---|---|---|
+| `Price check` | Daily 9:00 AM, 1:00 PM, 9:00 PM | `30 3 * * *`, `30 7 * * *`, `30 15 * * *` | Runs `main.py`, exports `state/state.json`, commits cloud state |
+| `Weekly report` | Sunday 1:00 PM | `30 7 * * 0` | Runs `predictions.py --send` |
 
-3. Edit `products.csv` (or use the dashboard) to add products:
+- GitHub cron is best-effort and can be delayed a few minutes during busy periods.
+- `Price check` also runs when `trigger.txt` is pushed (used by the dashboard) and from **Actions -> Price check -> Run workflow**.
+- Each check copies `state/prices.db` and `state/tracker.log` into place before running, then copies them back and commits `state/`, `products.csv` and `state/state.json` using the built-in `GITHUB_TOKEN` (workflow permission `contents: write`). Commits made by `GITHUB_TOKEN` do not re-trigger workflows.
+- `concurrency: price-tracker` prevents two check runs from writing state at the same time.
+- Workflows set `TZ=Asia/Kolkata` so stored timestamps and daily alert de-duplication use IST.
 
-   ```csv
-   product_id,name,url,target_price
-   skullcandy-method-360-anc,Skullcandy Method 360 ANC Wireless Earbuds,https://www.amazon.in/dp/B0DWC512JJ,6000
-   ```
+### 3. Enable the online dashboard (GitHub Pages)
 
-   - `product_id` must be unique; `target_price` can be left blank for no target.
-   - The database is created automatically on first run.
+1. In GitHub: **Settings -> Pages -> Build and deployment -> Source: Deploy from a branch**.
+2. Choose branch `main`, folder `/docs`, then Save.
+3. After a minute the dashboard is at `https://<your-username>.github.io/PocketWatcher/`.
 
-## Usage
+The page is read-only for visitors. To add, remove or check products:
 
-### Manual check run
+1. Create a fine-grained token at **GitHub -> Settings -> Developer settings -> Personal access tokens -> Fine-grained tokens**.
+2. Repository access: only this repository.
+3. Repository permissions: **Contents: Read and write**.
+4. Open the dashboard, click **Connect**, and paste the token. It is stored only in that browser's `localStorage`.
+
+Dashboard actions:
+
+- **Add product**: appends a row to `products.csv` via the GitHub API, pushes `trigger.txt` to start a check, and polls `state/state.json` until the new product's price (and scraped name) appears.
+- **Check now / Check all now**: updates `trigger.txt`, which starts the `Price check` workflow; the page waits for the new `state/state.json`.
+- **Delete**: removes the row from `products.csv` and refreshes the cloud state.
+- Duplicate checks reject the same Amazon ASIN or Flipkart `pid`.
+
+## Local setup (optional)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Create `.env` in the project root:
+
+```env
+TELEGRAM_BOT_TOKEN=your_bot_token_here
+TELEGRAM_CHAT_ID=your_chat_id_here
+```
+
+Run a local check:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
 ```
 
-This loads `products.csv`, scrapes each product, saves price rows, evaluates rules, sends Telegram alerts for new rule hits, and appends details to `tracker.log`.
-
-### Web dashboard
+Run the local dashboard at `http://127.0.0.1:5000`:
 
 ```powershell
 .\.venv\Scripts\python.exe web.py
 ```
 
-Open `http://127.0.0.1:5000` (opens automatically unless `--no-browser`). Optional flags: `--port 5055`, `--no-browser`.
+Flags: `--port 5055`, `--no-browser`.
 
-What it can do:
+Local runs use the root `prices.db` and `tracker.log`, which are separate from the cloud state in `state/`. If cloud runs are active, prefer the online dashboard or edit `products.csv` on GitHub so the cloud copy stays the single source of truth.
 
-- **Add product**: paste a link, optional name and target price. Duplicate Amazon ASINs / Flipkart `pid`s are rejected. The product is scraped immediately; the scraped name and first price are saved. If the price can't be read, the product is still added and marked as unreadable.
-- **Product cards**: current price, change since last check, target progress, lowest price, 30-day median, reading count, last check time, store badge, link to the store.
-- **Check now / Check all now**: runs the same check-and-alert flow as `main.py`.
-- **Delete**: removes the product from `products.csv`; price history remains in the database.
-
-### Hints and weekly report
+Hints and weekly report locally:
 
 ```powershell
 .\.venv\Scripts\python.exe predictions.py          # print report
 .\.venv\Scripts\python.exe predictions.py --send   # print and send to Telegram
 ```
 
-- Sale windows in `predictions.py` are typical dates for Indian sales (New Year, Republic Day, Holi, Prime Day/mid-year, Freedom, Great Indian Festival/Big Billion Days, Diwali/Black Friday) and are always labelled low confidence.
-- Dip analysis requires at least 60 days of readings and at least 3 dip episodes. A dip is a reading at least 10% below the median of the previous 30 days of readings. Consecutive dip readings form one episode; the program reports frequency, average duration, average depth, and estimates the next dip from the average gap between episode starts.
+## Alert rules and hints
 
-## Scheduled tasks (Windows)
+- **Target**: current price <= target price; checked every run.
+- **Unusual discount**: price <= 85% of the median price over the trailing 30 days; requires at least 14 days of readings.
+- **Lowest seen**: price below every earlier reading; requires at least 14 days of readings.
+- **Broken tracker**: the last 3 checks in a row failed to read a price.
+- Sent alerts are stored in the `alerts` table so the same rule does not alert twice for the same product on the same IST day.
 
-These tasks are registered under Task Scheduler for the current user:
+Hints in `predictions.py`:
+
+- **Sale hint**: typical Indian sale windows (New Year, Republic Day, Holi, Prime Day/mid-year, Freedom, Great Indian Festival/Big Billion Days, Diwali/Black Friday). Always labelled low confidence; stores change dates.
+- **Dip pattern**: after at least 60 days of readings, finds readings at least 10% below the median of the previous 30 days. Consecutive dip readings form one episode. With at least 3 episodes it reports dips per month, average duration, average depth, and estimates the next dip from the average gap between episode starts. Low confidence; based only on this product's history.
+
+Alert delivery: a Telegram photo of the price chart (current history, dashed target line) with a caption containing current price, change since previous check (rupees and percent), lowest seen, usual price (30-day median), target, triggered rules, and "Looking ahead" hints. Text-only if no valid price exists yet.
+
+## Data storage
+
+`prices.db` (local) and `state/prices.db` (cloud) have two tables:
+
+- `prices(id, product_id, price, checked_at, ok)` - one row per check. `ok = 0` means the price could not be read (`price` is null).
+- `alerts(id, product_id, rule, price, sent_at, alert_day)` - alerts already sent, used for daily de-duplication.
+
+## Scraper notes and known risks
+
+- **Amazon**: `requests` + BeautifulSoup with desktop headers and price selectors, JSON-LD fallback.
+- **Flipkart**: JSON-LD Product data (`name`, `offers.price`) with DOM selector fallbacks.
+- **Other stores**: `<h1>`, Open Graph/product meta tags, `itemprop="price"` and JSON-LD. JavaScript-only sites may return "price not found".
+- Cloud runners use datacenter IPs, so Amazon or Flipkart may occasionally serve a captcha/block page. A failed read is saved as `ok = 0`; 3 in a row trigger the broken-tracker alert. If blocking becomes persistent, options are keeping the local Windows tasks as a fallback, adding Playwright (not included), or moving to a small always-on VM with cron.
+- If a store changes its HTML, update selectors in `scrapers.py`.
+
+## Optional Windows scheduled tasks
+
+These local tasks were used before the cloud setup and can be enabled as a fallback:
 
 | Task | Schedule | Command |
 |---|---|---|
@@ -121,39 +177,10 @@ These tasks are registered under Task Scheduler for the current user:
 | `PriceTrackerWeeklyReport` | Sunday 13:00 | `.venv\Scripts\pythonw.exe predictions.py --send` |
 | `PriceTrackerWeb` | At logon (+10 s delay) | `.venv\Scripts\pythonw.exe web.py --no-browser` |
 
-Notes:
-
-- Tasks run only while the user is logged on. Missed scheduled runs start as soon as possible after the machine is available (`StartWhenAvailable`).
-- The dashboard task runs continuously and restarts up to 3 times on failure. Stop it from Task Scheduler (`End`) or Task Manager (`pythonw.exe`).
-- To recreate/register a task manually, use `Register-ScheduledTask` with the project directory as working directory.
-
-## Alert delivery
-
-Alerts are sent as a Telegram photo message: a line chart of price history with a dashed target line, and a caption containing current price, change since the previous check (rupees and percent), lowest seen, usual price (30-day median), target, triggered rules, and "Looking ahead" hints. If no valid prices exist yet, the message is sent as text only. Sent alerts are recorded in the `alerts` table to prevent duplicate alerts for the same product and rule on the same day.
-
-## Data storage
-
-`prices.db` has two tables:
-
-- `prices(id, product_id, price, checked_at, ok)` — one row per check. `ok = 0` means the price could not be read and `price` is null.
-- `alerts(id, product_id, rule, price, sent_at, alert_day)` — alerts already sent, used for daily de-duplication.
-
-## Scraper notes
-
-- **Amazon**: `requests` + BeautifulSoup with desktop headers; parses title and price selectors with JSON-LD fallback.
-- **Flipkart**: parses JSON-LD Product data (`name`, `offers.price`) with DOM selector fallbacks.
-- **Other stores**: generic `<h1>`, Open Graph/product meta tags, `itemprop="price"`, and JSON-LD. JavaScript-only sites will likely return "price not found"; a browser-based fallback (Playwright) is not included.
-- If Amazon shows a captcha/robot-check page, the run stores a failed reading; 3 consecutive failures trigger the broken-tracker alert.
-- Store HTML changes may require updating selectors in `scrapers.py`.
-
-## Troubleshooting
-
-- **Check `tracker.log`** for a history of checks, prices, alerts, and errors.
-- **Telegram alerts not arriving**: confirm both `.env` values are correct, you have sent `/start` to the bot, and the bot is not blocked.
-- **Dashboard not loading**: verify `PriceTrackerWeb` is running in Task Scheduler and port 5000 is not used by another program (run `web.py --port 5055`).
-- **Price not read**: open the product link and confirm the page loads in a normal browser; some stores block automated requests or render prices with JavaScript.
+Enable/disable with `Enable-ScheduledTask` / `Disable-ScheduledTask` in PowerShell. Running both local and cloud checks at the same time is not recommended: each keeps its own database, so price history and alert de-duplication would diverge.
 
 ## Security
 
-- Keep `.env` private; it is git-ignored. Never commit your bot token or chat ID.
-- The dashboard has no login and binds to `127.0.0.1` only; do not expose it to the public internet without adding authentication.
+- Never commit `.env` or paste tokens into source files. Cloud runs use GitHub Secrets.
+- The dashboard token is stored only in the browser and should be a fine-grained token limited to this repository with **Contents: Read and write**.
+- Anyone can view the public dashboard and repository (products, targets, price history); only someone with a valid token can edit.

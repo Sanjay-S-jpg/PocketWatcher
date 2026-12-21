@@ -52,9 +52,31 @@ def load_products(path=PRODUCTS_CSV):
     return products
 
 
+def _backfill_name(product, scraped_name):
+    if product["name"] or not scraped_name:
+        return
+    product["name"] = scraped_name
+    with open(PRODUCTS_CSV, newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        fieldnames = reader.fieldnames or ["product_id", "name", "url", "target_price"]
+        rows = list(reader)
+    changed = False
+    for row in rows:
+        if (row.get("product_id") or "").strip() == product["product_id"] and not (row.get("name") or "").strip():
+            row["name"] = scraped_name
+            changed = True
+    if changed:
+        with open(PRODUCTS_CSV, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({key: row.get(key) or "" for key in fieldnames})
+
+
 def process_product(product, session):
     product_id = product["product_id"]
     result = scrapers.scrape(product["url"], session=session)
+    _backfill_name(product, result.get("name"))
     ok = bool(result["ok"])
     price = result["price"] if ok else None
     checked_at = db.save_price(product_id, price, ok=ok)

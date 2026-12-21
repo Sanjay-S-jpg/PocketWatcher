@@ -1,0 +1,14 @@
+2026-12-21 19:59:52 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T19:59:52+05:30 price=11999.00
+2026-12-21 20:00:13 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T20:00:13+05:30 price=11999.00
+2026-12-21 20:05:58 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T20:05:58+05:30 price=11999.00
+2026-12-21 20:21:19 INFO [widget-123-1320f8] checked_at=2026-12-21T20:21:19+05:30 price=FAILED (fetch failed: 404 Client Error: Not Found for url: https://example.com/widget-123)
+2026-12-21 20:21:19 INFO [widget-123-1320f8] checked_at=2026-12-21T20:21:19+05:30 price=FAILED (fetch failed: 404 Client Error: Not Found for url: https://example.com/widget-123)
+2026-12-21 20:21:22 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T20:21:22+05:30 price=11999.00
+2026-12-21 20:21:25 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T20:21:25+05:30 price=11999.00
+2026-12-21 20:30:37 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T20:30:37+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-21 20:32:34 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T20:32:34+05:30 price=1219.00
+2026-12-21 20:33:36 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T20:33:36+05:30 price=1219.00
+2026-12-21 20:33:54 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T20:33:54+05:30 price=11999.00
+2026-12-21 20:33:55 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T20:33:55+05:30 price=1219.00
+2026-12-21 21:12:32 INFO [skullcandy-method-360-anc] checked_at=2026-12-21T21:12:32+05:30 price=11999.00
+2026-12-21 21:12:33 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-21T21:12:33+05:30 price=1219.00

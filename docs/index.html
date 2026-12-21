@@ -1,0 +1,1112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProdEstimator - Price Radar</title>
+<style>
+  :root {
+    --bg: #050814;
+    --panel: rgba(17, 23, 43, .72);
+    --border: rgba(132, 146, 255, .16);
+    --border-strong: rgba(132, 146, 255, .34);
+    --text: #e9edff;
+    --muted: #8c96be;
+    --accent: #7c5cff;
+    --accent-2: #22d3ee;
+    --good: #34d399;
+    --bad: #fb7185;
+    --warn: #fbbf24;
+    --radius: 18px;
+    --font: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font);
+    color: var(--text);
+    background:
+      radial-gradient(900px 600px at 10% -10%, rgba(124, 92, 255, .3), transparent 60%),
+      radial-gradient(800px 520px at 95% 0%, rgba(34, 211, 238, .16), transparent 60%),
+      radial-gradient(760px 520px at 50% 115%, rgba(244, 114, 182, .12), transparent 60%),
+      var(--bg);
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      linear-gradient(rgba(124, 92, 255, .055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124, 92, 255, .055) 1px, transparent 1px);
+    background-size: 48px 48px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 72%);
+    mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 72%);
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px clamp(18px, 4vw, 44px);
+    background: linear-gradient(180deg, rgba(5, 8, 20, .92), rgba(5, 8, 20, .55));
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 44px; height: 44px;
+    border-radius: 14px;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), #4f7dff 55%, var(--accent-2));
+    box-shadow: 0 10px 26px rgba(124, 92, 255, .4);
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .brand h1 { margin: 0; font-size: 20px; letter-spacing: -.3px; }
+  .brand h1 span {
+    background: linear-gradient(90deg, #a78bfa, #22d3ee);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .layout {
+    position: relative;
+    z-index: 1;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px clamp(18px, 4vw, 44px) 60px;
+    display: grid;
+    grid-template-columns: 350px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .panel {
+    background: linear-gradient(165deg, rgba(24, 32, 60, .82), rgba(12, 17, 34, .78));
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(18px);
+  }
+  .add-panel { position: sticky; top: 92px; padding: 22px; }
+  .add-panel h2 { margin: 0 0 6px; font-size: 18px; }
+  .add-panel .sub { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  form { display: flex; flex-direction: column; gap: 14px; }
+  label { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; font-weight: 600; color: #c3cbf0; letter-spacing: .2px; }
+  .tag { font-weight: 500; font-size: 11px; color: var(--muted); margin-left: 4px; }
+  .tag.req { color: var(--accent-2); }
+  input {
+    width: 100%;
+    background: rgba(5, 8, 20, .62);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+  }
+  input::placeholder { color: #5c6790; }
+  input:focus {
+    border-color: rgba(124, 92, 255, .75);
+    box-shadow: 0 0 0 3px rgba(124, 92, 255, .18);
+    background: rgba(5, 8, 20, .85);
+  }
+  .input-prefix { position: relative; }
+  .input-prefix span {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 14px; pointer-events: none;
+  }
+  .input-prefix input { padding-left: 30px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 10px 16px;
+    border: 1px solid transparent;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform .18s, box-shadow .2s, background .2s, border-color .2s, opacity .2s;
+    white-space: nowrap;
+  }
+  .btn.wide { width: 100%; padding: 12px 16px; margin-top: 4px; }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--accent), #4f7dff 55%, var(--accent-2));
+    color: #fff;
+    box-shadow: 0 10px 26px rgba(124, 92, 255, .36);
+  }
+  .btn.primary:hover { transform: translateY(-1px); box-shadow: 0 14px 32px rgba(124, 92, 255, .46); }
+  .btn.ghost { background: rgba(255, 255, 255, .045); border-color: var(--border); }
+  .btn.ghost:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, .085); }
+  .btn.ghost.connected { border-color: rgba(52, 211, 153, .45); color: #8df0c8; background: rgba(52, 211, 153, .08); }
+  .btn.danger {
+    background: rgba(251, 113, 133, .16);
+    border-color: rgba(251, 113, 133, .42);
+    color: #ffd9e0;
+  }
+  .btn.danger:hover { background: rgba(251, 113, 133, .28); }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; border-radius: 10px; }
+  .btn:disabled { cursor: default; opacity: .7; transform: none; }
+  .btn.loading::before, .icon-btn.loading::before {
+    content: "";
+    width: 12px; height: 12px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    flex-shrink: 0;
+  }
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 32px; height: 32px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: rgba(255, 255, 255, .05);
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .2s, background .2s, border-color .2s;
+  }
+  .icon-btn:hover { color: #ffd9e0; background: rgba(251, 113, 133, .16); border-color: rgba(251, 113, 133, .4); }
+  .hint {
+    margin-top: 18px;
+    padding: 12px 14px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--muted);
+    background: rgba(34, 211, 238, .06);
+    border: 1px solid rgba(34, 211, 238, .16);
+    border-radius: 12px;
+  }
+  .hint b { color: #a5f3fc; font-weight: 600; }
+  .content { min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .stat {
+    padding: 14px 16px;
+    background: linear-gradient(165deg, rgba(24, 32, 60, .7), rgba(12, 17, 34, .6));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    backdrop-filter: blur(12px);
+  }
+  .stat-label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 4px; }
+  .stat strong { font-size: 26px; letter-spacing: -.5px; }
+  .stat strong.good { color: var(--good); }
+  #lastRun { font-size: 12px; color: var(--muted); margin: -6px 2px 0; min-height: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    border-radius: var(--radius);
+    background: linear-gradient(165deg, rgba(25, 33, 62, .88), rgba(11, 16, 32, .86));
+    border: 1px solid var(--border);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, .36);
+    backdrop-filter: blur(16px);
+    animation: cardIn .45s both;
+    transition: transform .22s, border-color .22s, box-shadow .22s;
+    overflow: hidden;
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, rgba(124, 92, 255, .7), transparent 40%, transparent 60%, rgba(34, 211, 238, .6));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity .25s;
+    pointer-events: none;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 26px 60px rgba(0, 0, 0, .5); }
+  .card:hover::after { opacity: 1; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .store {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border: 1px solid transparent;
+  }
+  .store::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .store.amazon { color: #ffb25e; background: rgba(255, 153, 0, .1); border-color: rgba(255, 153, 0, .25); }
+  .store.flipkart { color: #7dd3fc; background: rgba(56, 189, 248, .1); border-color: rgba(56, 189, 248, .25); }
+  .store.other { color: #c4b5fd; background: rgba(167, 139, 250, .1); border-color: rgba(167, 139, 250, .25); }
+  .card-title {
+    margin: 0;
+    font-size: 15.5px;
+    line-height: 1.4;
+    font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 43px;
+  }
+  .price-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+  .price {
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, #ffffff, #c3cdff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    line-height: 1.1;
+  }
+  .price.muted { background: none; -webkit-text-fill-color: var(--muted); color: var(--muted); }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill.up { color: #ffb3c0; background: rgba(251, 113, 133, .14); border: 1px solid rgba(251, 113, 133, .28); }
+  .pill.down { color: #8df0c8; background: rgba(52, 211, 153, .13); border: 1px solid rgba(52, 211, 153, .3); }
+  .pill.flat { color: #cbd5f5; background: rgba(148, 163, 184, .12); border: 1px solid rgba(148, 163, 184, .22); }
+  .pill.neutral { color: var(--muted); background: rgba(148, 163, 184, .1); border: 1px solid rgba(148, 163, 184, .18); }
+  .target-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .target-text { font-size: 12.5px; color: var(--muted); }
+  .target-text b { color: #dbe2ff; font-weight: 600; }
+  .chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #c7d2fe;
+    background: rgba(99, 102, 241, .14);
+    border: 1px solid rgba(99, 102, 241, .28);
+    white-space: nowrap;
+  }
+  .chip.good { color: #86efac; background: rgba(52, 211, 153, .14); border-color: rgba(52, 211, 153, .34); }
+  .meter { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden; }
+  .meter span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width .5s ease;
+  }
+  .meter span.hit { background: linear-gradient(90deg, #10b981, #34d399); }
+  .warn-strip {
+    font-size: 12px;
+    line-height: 1.45;
+    padding: 8px 11px;
+    border-radius: 10px;
+    color: #fde68a;
+    background: rgba(251, 191, 36, .1);
+    border: 1px solid rgba(251, 191, 36, .25);
+  }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 0; }
+  .meta div {
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid rgba(132, 146, 255, .1);
+  }
+  .meta dt { font-size: 10px; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); margin-bottom: 3px; }
+  .meta dd { margin: 0; font-size: 13px; font-weight: 600; }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(132, 146, 255, .12);
+  }
+  .updated { font-size: 11.5px; color: var(--muted); }
+  .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 56px 24px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    background: rgba(17, 23, 43, .42);
+    color: var(--muted);
+  }
+  .empty h3 { margin: 6px 0; color: var(--text); font-size: 17px; }
+  .empty p { margin: 0; font-size: 13.5px; }
+  .toasts {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: min(380px, calc(100vw - 40px));
+  }
+  .toast {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #131a33;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .5);
+    font-size: 13.5px;
+    line-height: 1.45;
+    transform: translateX(120%);
+    opacity: 0;
+    transition: transform .3s ease, opacity .3s ease;
+  }
+  .toast.show { transform: none; opacity: 1; }
+  .toast.success { border-left-color: var(--good); }
+  .toast.error { border-left-color: var(--bad); }
+  .toast.warn { border-left-color: var(--warn); }
+  .toast.info { border-left-color: var(--accent-2); }
+  dialog {
+    background: #101731;
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    padding: 24px;
+    width: min(440px, calc(100vw - 32px));
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+  }
+  dialog::backdrop { background: rgba(3, 6, 16, .72); backdrop-filter: blur(4px); }
+  dialog h3 { margin: 0 0 8px; font-size: 18px; }
+  dialog p { margin: 0 0 16px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+  dialog a { color: #a5b4fc; }
+  dialog ol { margin: 0 0 16px; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+  dialog ol b { color: #dbe2ff; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .token-message { color: #fda4af !important; font-size: 12.5px !important; min-height: 16px; margin: -4px 0 0 !important; }
+  :focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; }
+    .add-panel { position: static; }
+  }
+  @media (max-width: 600px) {
+    .topbar { flex-wrap: wrap; padding: 14px 16px; }
+    .layout { padding: 20px 16px 48px; }
+    .stats { gap: 10px; }
+    .stat { padding: 12px; }
+    .stat strong { font-size: 21px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 17l5-6 4 4 6-8 3 3"/>
+        <circle cx="8" cy="11" r="1.4" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="15" r="1.4" fill="currentColor" stroke="none"/>
+        <circle cx="18" cy="7" r="1.4" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Prod<span>Estimator</span></h1>
+      <p>Price radar for your wishlist</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="tokenBtn" class="btn ghost" type="button">Connect</button>
+    <button id="checkAllBtn" class="btn primary" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      Check all now
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel add-panel">
+    <h2>Add a product</h2>
+    <p class="sub">Paste a product link. We'll read the price, start tracking it, and check it at 9 AM, 1 PM and 9 PM (IST).</p>
+    <form id="addForm" autocomplete="off">
+      <label for="urlInput">Product link <span class="tag req">required</span>
+        <input id="urlInput" name="url" type="url" required placeholder="https://www.amazon.in/dp/...">
+      </label>
+      <label for="nameInput">Product name <span class="tag">optional</span>
+        <input id="nameInput" name="name" type="text" maxlength="200" placeholder="Fetched automatically if left blank">
+      </label>
+      <label for="targetInput">Target price <span class="tag">&#8377; INR, optional</span>
+        <div class="input-prefix">
+          <span>&#8377;</span>
+          <input id="targetInput" name="target_price" type="number" min="0" step="0.01" placeholder="5000">
+        </div>
+      </label>
+      <button id="addBtn" class="btn primary wide" type="submit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        Track product
+      </button>
+    </form>
+    <div class="hint"><b>Amazon &amp; Flipkart</b> links work best. The page reads and updates your public GitHub repo; click <b>Connect</b> once with a fine-grained token (Contents: read &amp; write) to enable adding, removing and checking. The token stays in this browser only.</div>
+  </aside>
+
+  <section class="content">
+    <div class="stats" id="stats"></div>
+    <div id="lastRun"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<dialog id="confirmDialog">
+  <h3>Remove product?</h3>
+  <p id="confirmText"></p>
+  <div class="dialog-actions">
+    <button class="btn ghost" id="cancelDelete" type="button">Cancel</button>
+    <button class="btn danger" id="confirmDelete" type="button">Remove</button>
+  </div>
+</dialog>
+
+<dialog id="tokenDialog">
+  <h3>Connect GitHub</h3>
+  <p>Adding, removing and checking products writes to your GitHub repository. Create a fine-grained token and paste it here; it is stored only in this browser.</p>
+  <ol>
+    <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Fine-grained tokens</a>.</li>
+    <li>Repository access: <b>Only select repositories</b> &rarr; this repository.</li>
+    <li>Repository permissions: <b>Contents: Read and write</b>.</li>
+    <li>Generate the token and copy it.</li>
+  </ol>
+  <label for="tokenInput">GitHub token
+    <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false">
+  </label>
+  <p id="tokenMessage" class="token-message"></p>
+  <div class="dialog-actions">
+    <button class="btn ghost" id="tokenRemoveBtn" type="button">Disconnect</button>
+    <button class="btn ghost" id="tokenCancelBtn" type="button">Cancel</button>
+    <button class="btn primary" id="tokenSaveBtn" type="button">Save token</button>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+  const GH_OWNER = "Sanjay-S-jpg";
+  const GH_REPO = "PocketWatcher";
+  const GH_BRANCH = "main";
+  const TOKEN_KEY = "pocketwatcher_token";
+  const API = "https://api.github.com/repos/" + GH_OWNER + "/" + GH_REPO + "/contents/";
+
+  const gridEl = document.getElementById("grid");
+  const statsEl = document.getElementById("stats");
+  const lastRunEl = document.getElementById("lastRun");
+  const toastsEl = document.getElementById("toasts");
+  const addForm = document.getElementById("addForm");
+  const addBtn = document.getElementById("addBtn");
+  const checkAllBtn = document.getElementById("checkAllBtn");
+  const tokenBtn = document.getElementById("tokenBtn");
+  const confirmDialog = document.getElementById("confirmDialog");
+  const confirmText = document.getElementById("confirmText");
+  const confirmDeleteBtn = document.getElementById("confirmDelete");
+  const cancelDeleteBtn = document.getElementById("cancelDelete");
+  const tokenDialog = document.getElementById("tokenDialog");
+  const tokenInput = document.getElementById("tokenInput");
+  const tokenMessage = document.getElementById("tokenMessage");
+  const tokenSaveBtn = document.getElementById("tokenSaveBtn");
+  const tokenRemoveBtn = document.getElementById("tokenRemoveBtn");
+  const tokenCancelBtn = document.getElementById("tokenCancelBtn");
+
+  const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const EMPTY_SVG = '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 3v3M21 12h-3"/></svg>';
+
+  let products = [];
+  let lastGeneratedAt = null;
+  let stateLoaded = false;
+  let pendingDeleteId = null;
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  function fmt(value) {
+    if (value === null || value === undefined || Number.isNaN(Number(value))) return "\u2014";
+    return inr.format(Number(value));
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "Never";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return String(iso);
+    return date.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function storeOf(url) {
+    try {
+      const host = new URL(url).hostname.replace(/^www\./, "");
+      if (host.includes("amazon.")) return { key: "amazon", label: "Amazon" };
+      if (host.includes("flipkart.")) return { key: "flipkart", label: "Flipkart" };
+      return { key: "other", label: host };
+    } catch (error) {
+      return { key: "other", label: "Store" };
+    }
+  }
+
+  function toast(message, type) {
+    const el = document.createElement("div");
+    el.className = "toast " + (type || "info");
+    el.textContent = message;
+    toastsEl.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("show"));
+    setTimeout(() => {
+      el.classList.remove("show");
+      setTimeout(() => el.remove(), 320);
+    }, 5000);
+  }
+
+  function setLoading(button, loading) {
+    button.disabled = loading;
+    button.classList.toggle("loading", loading);
+  }
+
+  function getToken() {
+    return localStorage.getItem(TOKEN_KEY) || "";
+  }
+
+  function updateAuthUI() {
+    const connected = !!getToken();
+    tokenBtn.textContent = connected ? "Owner mode" : "Connect";
+    tokenBtn.classList.toggle("connected", connected);
+  }
+
+  async function ghError(res) {
+    if (res.status === 401) return new Error("GitHub token is invalid or expired.");
+    let message = "GitHub request failed (" + res.status + ")";
+    try {
+      const data = await res.json();
+      if (data && data.message) message = data.message;
+    } catch (error) {
+      message = message;
+    }
+    if (res.status === 403) return new Error("GitHub denied the request: " + message + ". Check the token has Contents: Read and write.");
+    if (res.status === 404) return new Error("Repository or file not found. Check the token's repository access.");
+    return new Error(message);
+  }
+
+  async function ghRaw(path, tokenOverride) {
+    const token = tokenOverride || getToken();
+    const headers = { Accept: "application/vnd.github.raw+json" };
+    if (token) headers.Authorization = "Bearer " + token;
+    try {
+      const res = await fetch(API + path + "?ref=" + GH_BRANCH + "&t=" + Date.now(), { headers, cache: "no-store" });
+      if (res.status === 404) return null;
+      if (res.ok) return await res.text();
+      if (token) throw await ghError(res);
+    } catch (error) {
+      if (token) throw error;
+    }
+    const raw = await fetch("https://raw.githubusercontent.com/" + GH_OWNER + "/" + GH_REPO + "/" + GH_BRANCH + "/" + path + "?t=" + Date.now(), { cache: "no-store" });
+    if (raw.status === 404) return null;
+    if (!raw.ok) throw new Error("Could not load " + path + " (" + raw.status + ")");
+    return await raw.text();
+  }
+
+  function encodeBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(binary);
+  }
+
+  function decodeBase64(b64) {
+    const cleaned = String(b64 || "").replace(/\s/g, "");
+    const bytes = Uint8Array.from(atob(cleaned), (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  async function ghGetFile(path, token) {
+    const res = await fetch(API + path + "?ref=" + GH_BRANCH + "&t=" + Date.now(), {
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json" },
+      cache: "no-store",
+    });
+    if (res.status === 404) return { text: null, sha: null };
+    if (!res.ok) throw await ghError(res);
+    const data = await res.json();
+    return { text: decodeBase64(data.content || ""), sha: data.sha };
+  }
+
+  async function ghPutFile(path, text, message, token) {
+    const current = await ghGetFile(path, token);
+    const body = { message, content: encodeBase64(text), branch: GH_BRANCH };
+    if (current.sha) body.sha = current.sha;
+    const res = await fetch(API + path, {
+      method: "PUT",
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      if (res.status === 409 || res.status === 422) throw new Error("GitHub conflict while saving " + path + ". Please try again.");
+      throw await ghError(res);
+    }
+    return res.json();
+  }
+
+  function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(field);
+        field = "";
+      } else if (ch === "\n") {
+        row.push(field);
+        field = "";
+        if (row.some((value) => value !== "")) rows.push(row);
+        row = [];
+      } else if (ch !== "\r") {
+        field += ch;
+      }
+    }
+    if (field !== "" || row.length) {
+      row.push(field);
+      if (row.some((value) => value !== "")) rows.push(row);
+    }
+    const header = rows.shift() || ["product_id", "name", "url", "target_price"];
+    return rows.map((cells) => Object.fromEntries(header.map((key, index) => [key, cells[index] ?? ""])));
+  }
+
+  function csvEscape(value) {
+    const text = String(value ?? "");
+    return /[",\n\r]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  }
+
+  function buildCsv(rows) {
+    const header = ["product_id", "name", "url", "target_price"];
+    const lines = [header.join(",")];
+    for (const row of rows) lines.push(header.map((key) => csvEscape(row[key])).join(","));
+    return lines.join("\n") + "\n";
+  }
+
+  function slugify(text) {
+    return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "item";
+  }
+
+  function shortHash(text) {
+    let hash = 5381;
+    for (let i = 0; i < text.length; i++) hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0;
+    return hash.toString(16).padStart(8, "0").slice(0, 6);
+  }
+
+  function productIdentity(url) {
+    let parsed;
+    try {
+      parsed = new URL(String(url || "").trim());
+    } catch (error) {
+      return null;
+    }
+    if (!/^https?:$/.test(parsed.protocol)) return null;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const path = parsed.pathname.replace(/\/$/, "");
+    if (host.includes("amazon.")) {
+      const match = (parsed.pathname + "/").match(/\/(?:dp|gp\/product|product)\/([A-Za-z0-9]{10})/i);
+      return match ? "amazon:" + match[1].toUpperCase() : "url:" + host + path;
+    }
+    if (host.includes("flipkart.")) {
+      const pid = parsed.searchParams.get("pid");
+      return pid ? "flipkart:" + pid.toUpperCase() : "url:" + host + path;
+    }
+    return "url:" + host + path;
+  }
+
+  function makeProductId(identity, existingIds) {
+    const splitAt = identity.indexOf(":");
+    const kind = identity.slice(0, splitAt);
+    const value = identity.slice(splitAt + 1);
+    let base;
+    if (kind === "amazon") {
+      base = "amazon-" + value.toLowerCase();
+    } else if (kind === "flipkart") {
+      base = "flipkart-" + slugify(value).slice(0, 24);
+    } else {
+      const tail = value.split("/").pop() || value.split("/")[0];
+      base = slugify(tail).slice(0, 32) + "-" + shortHash(value);
+    }
+    let candidate = base;
+    let counter = 2;
+    while (existingIds.has(candidate)) {
+      candidate = base + "-" + counter;
+      counter++;
+    }
+    return candidate;
+  }
+
+  function applyState(data) {
+    products = data.products || [];
+    lastGeneratedAt = data.generated_at || null;
+    stateLoaded = true;
+    render();
+    lastRunEl.textContent = lastGeneratedAt ? "Last cloud check: " + fmtDate(lastGeneratedAt) : "";
+  }
+
+  async function loadState() {
+    try {
+      const text = await ghRaw("state/state.json");
+      if (!text) {
+        products = [];
+        lastGeneratedAt = null;
+        stateLoaded = false;
+        render();
+        lastRunEl.textContent = "";
+        return;
+      }
+      applyState(JSON.parse(text));
+    } catch (error) {
+      toast(error.message, "error");
+    }
+  }
+
+  function cardHTML(product, index) {
+    const store = storeOf(product.url);
+    const hasPrice = product.current !== null && product.current !== undefined;
+
+    let change = '<span class="pill neutral">First reading</span>';
+    if (product.change_abs !== null && product.change_abs !== undefined) {
+      const dir = product.change_abs > 0 ? "up" : product.change_abs < 0 ? "down" : "flat";
+      const arrow = product.change_abs > 0 ? "\u25B2" : product.change_abs < 0 ? "\u25BC" : "\u2022";
+      const sign = product.change_abs > 0 ? "+" : product.change_abs < 0 ? "-" : "";
+      const pctSign = product.change_pct > 0 ? "+" : "";
+      const pct = (product.change_pct ?? 0).toFixed(2);
+      change = '<span class="pill ' + dir + '">' + arrow + " " + sign + fmt(Math.abs(product.change_abs)) + " (" + pctSign + pct + "%)</span>";
+    }
+
+    let targetChip = "";
+    let meter = "";
+    if (product.target_price !== null && product.target_price !== undefined) {
+      if (hasPrice) {
+        const hit = product.current <= product.target_price;
+        const diff = product.current - product.target_price;
+        targetChip = hit
+          ? '<span class="chip good">Target hit</span>'
+          : '<span class="chip">' + fmt(diff) + " to go</span>";
+        const width = hit ? 100 : Math.max(4, Math.min(100, (product.target_price / product.current) * 100));
+        meter = '<div class="meter" title="Target is ' + width.toFixed(0) + '% of the current price"><span class="' + (hit ? "hit" : "") + '" style="width:' + width.toFixed(1) + '%"></span></div>';
+      } else {
+        targetChip = '<span class="chip">Waiting for first price</span>';
+      }
+    }
+
+    const warn = product.last_ok === false
+      ? '<div class="warn-strip">Last check failed - the price could not be read.</div>'
+      : "";
+
+    const targetLine = product.target_price !== null && product.target_price !== undefined
+      ? "Target <b>" + fmt(product.target_price) + "</b>"
+      : "No target set";
+
+    return `
+      <article class="card" style="animation-delay:${Math.min(index, 12) * 40}ms">
+        <div class="card-head">
+          <span class="store ${store.key}">${esc(store.label)}</span>
+          <button class="icon-btn" data-action="delete" data-id="${esc(product.product_id)}" type="button" title="Remove product" aria-label="Remove product">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+          </button>
+        </div>
+        <h3 class="card-title" title="${esc(product.name)}">${esc(product.name)}</h3>
+        <div class="price-line">
+          <span class="price${hasPrice ? "" : " muted"}">${hasPrice ? fmt(product.current) : "\u2014"}</span>
+          ${change}
+        </div>
+        <div class="target-line">
+          <span class="target-text">${targetLine}</span>
+          ${targetChip}
+        </div>
+        ${meter}
+        ${warn}
+        <dl class="meta">
+          <div><dt>Lowest</dt><dd>${fmt(product.lowest)}</dd></div>
+          <div><dt>Usual (30d)</dt><dd>${fmt(product.usual)}</dd></div>
+          <div><dt>Readings</dt><dd>${product.readings ?? 0}</dd></div>
+        </dl>
+        <div class="card-foot">
+          <span class="updated">${product.last_checked ? "Checked " + fmtDate(product.last_checked) : "Not checked yet"}</span>
+          <div class="card-actions">
+            <button class="btn ghost sm" data-action="check" data-id="${esc(product.product_id)}" type="button">Check now</button>
+            <a class="btn ghost sm" href="${esc(product.url)}" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function render() {
+    const targetHits = products.filter((p) => p.current !== null && p.target_price !== null && p.current <= p.target_price).length;
+    const readings = products.reduce((sum, p) => sum + (p.readings || 0), 0);
+    statsEl.innerHTML = `
+      <div class="stat"><span class="stat-label">Tracked products</span><strong>${products.length}</strong></div>
+      <div class="stat"><span class="stat-label">Target hit</span><strong class="${targetHits ? "good" : ""}">${targetHits}</strong></div>
+      <div class="stat"><span class="stat-label">Price readings</span><strong>${readings}</strong></div>`;
+
+    if (!stateLoaded) {
+      gridEl.innerHTML = `<div class="empty">${EMPTY_SVG}<h3>No cloud data yet</h3><p>Run the <b>Price check</b> workflow once in the Actions tab, or click "Check all now".</p></div>`;
+      return;
+    }
+    if (!products.length) {
+      gridEl.innerHTML = `<div class="empty">${EMPTY_SVG}<h3>No products yet</h3><p>Paste a product link in the form to start tracking its price.</p></div>`;
+      return;
+    }
+    gridEl.innerHTML = products.map(cardHTML).join("");
+  }
+
+  function showTokenDialog(message) {
+    tokenMessage.textContent = message || "";
+    tokenInput.value = "";
+    tokenRemoveBtn.style.display = getToken() ? "" : "none";
+    tokenDialog.showModal();
+    setTimeout(() => tokenInput.focus(), 50);
+  }
+
+  async function triggerCheck(token) {
+    const stamp = "check " + new Date().toISOString() + " " + Math.random().toString(36).slice(2) + "\n";
+    await ghPutFile("trigger.txt", stamp, "Trigger price check", token);
+  }
+
+  async function triggerAndWait(token, productId, timeoutMs) {
+    const previousGeneratedAt = lastGeneratedAt;
+    await triggerCheck(token);
+    const deadline = Date.now() + (timeoutMs || 130000);
+    while (Date.now() < deadline) {
+      await sleep(4000);
+      let data;
+      try {
+        const text = await ghRaw("state/state.json", token);
+        if (!text) continue;
+        data = JSON.parse(text);
+      } catch (error) {
+        continue;
+      }
+      if (!data.generated_at || data.generated_at === previousGeneratedAt) continue;
+      if (productId) {
+        const target = (data.products || []).find((p) => p.product_id === productId);
+        if (!target || !target.last_checked) continue;
+      }
+      applyState(data);
+      return { timedOut: false };
+    }
+    return { timedOut: true };
+  }
+
+  addForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const token = getToken();
+    if (!token) {
+      showTokenDialog("Connect a GitHub token to add products.");
+      return;
+    }
+    const url = document.getElementById("urlInput").value.trim();
+    const name = document.getElementById("nameInput").value.trim();
+    const targetRaw = document.getElementById("targetInput").value.trim();
+    let target = null;
+    if (targetRaw) {
+      target = Number(targetRaw);
+      if (!Number.isFinite(target) || target <= 0) {
+        toast("Target price must be greater than 0.", "error");
+        return;
+      }
+    }
+    const identity = productIdentity(url);
+    if (!identity) {
+      toast("Enter a valid link starting with http:// or https://", "error");
+      return;
+    }
+    setLoading(addBtn, true);
+    try {
+      const file = await ghGetFile("products.csv", token);
+      const rows = parseCsv(file.text || "product_id,name,url,target_price\n");
+      const existing = new Set(rows.map((row) => productIdentity(row.url || "")).filter(Boolean));
+      if (existing.has(identity)) throw new Error("That product is already in your list.");
+      const ids = new Set(rows.map((row) => (row.product_id || "").trim()));
+      const productId = makeProductId(identity, ids);
+      rows.push({ product_id: productId, name, url, target_price: target === null ? "" : String(target) });
+      await ghPutFile("products.csv", buildCsv(rows), "Add product " + productId, token);
+      addForm.reset();
+      toast('Added "' + (name || url) + '". Running the first price check - this takes up to a minute...', "success");
+      const result = await triggerAndWait(token, productId, 130000);
+      if (result.timedOut) {
+        toast("The check is still running. Refresh in a minute to see the price.", "info");
+      } else {
+        const product = products.find((p) => p.product_id === productId);
+        if (product && product.last_ok && product.current !== null && product.current !== undefined) {
+          toast("Current price: " + fmt(product.current) + ".", "success");
+        } else {
+          toast("Added, but the price could not be read yet. Open the Actions log for details.", "warn");
+        }
+      }
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      setLoading(addBtn, false);
+    }
+  });
+
+  gridEl.addEventListener("click", async (event) => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    const id = button.dataset.id;
+    if (button.dataset.action === "delete") {
+      const product = products.find((p) => p.product_id === id);
+      pendingDeleteId = id;
+      confirmText.textContent = '"' + (product ? product.name : id) + '" will be removed from products.csv. Its price history stays in the saved database.';
+      confirmDialog.showModal();
+      return;
+    }
+    if (button.dataset.action === "check") {
+      const token = getToken();
+      if (!token) {
+        showTokenDialog("Connect a GitHub token to trigger checks.");
+        return;
+      }
+      setLoading(button, true);
+      try {
+        const result = await triggerAndWait(token, null, 130000);
+        if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
+        else toast("Prices updated from the latest cloud check.", "success");
+      } catch (error) {
+        toast(error.message, "error");
+      } finally {
+        setLoading(button, false);
+      }
+    }
+  });
+
+  cancelDeleteBtn.addEventListener("click", () => {
+    pendingDeleteId = null;
+    confirmDialog.close();
+  });
+
+  confirmDeleteBtn.addEventListener("click", async () => {
+    if (!pendingDeleteId) return;
+    const token = getToken();
+    if (!token) {
+      confirmDialog.close();
+      showTokenDialog("Connect a GitHub token to remove products.");
+      return;
+    }
+    const id = pendingDeleteId;
+    pendingDeleteId = null;
+    setLoading(confirmDeleteBtn, true);
+    try {
+      const file = await ghGetFile("products.csv", token);
+      const rows = parseCsv(file.text || "product_id,name,url,target_price\n");
+      const keep = rows.filter((row) => (row.product_id || "").trim() !== id);
+      if (keep.length === rows.length) throw new Error("Product not found in products.csv.");
+      await ghPutFile("products.csv", buildCsv(keep), "Remove product " + id, token);
+      confirmDialog.close();
+      products = products.filter((p) => p.product_id !== id);
+      render();
+      toast("Product removed.", "success");
+      try {
+        await triggerAndWait(token, null, 130000);
+      } catch (error) {
+        toast(error.message, "warn");
+      }
+    } catch (error) {
+      confirmDialog.close();
+      toast(error.message, "error");
+    } finally {
+      setLoading(confirmDeleteBtn, false);
+    }
+  });
+
+  checkAllBtn.addEventListener("click", async () => {
+    const token = getToken();
+    if (!token) {
+      showTokenDialog("Connect a GitHub token to trigger checks.");
+      return;
+    }
+    if (!products.length) {
+      toast("Add a product first.", "info");
+      return;
+    }
+    setLoading(checkAllBtn, true);
+    try {
+      const result = await triggerAndWait(token, null, 130000);
+      if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
+      else toast("Prices updated from the latest cloud check.", "success");
+    } catch (error) {
+      toast(error.message, "error");
+    } finally {
+      setLoading(checkAllBtn, false);
+    }
+  });
+
+  tokenBtn.addEventListener("click", () => showTokenDialog(""));
+
+  tokenSaveBtn.addEventListener("click", async () => {
+    const token = tokenInput.value.trim();
+    if (!token) {
+      tokenMessage.textContent = "Paste a token first.";
+      return;
+    }
+    setLoading(tokenSaveBtn, true);
+    tokenMessage.textContent = "";
+    try {
+      await ghGetFile("products.csv", token);
+      localStorage.setItem(TOKEN_KEY, token);
+      tokenInput.value = "";
+      tokenDialog.close();
+      updateAuthUI();
+      toast("Connected. You can now add, remove and check products.", "success");
+      await loadState();
+    } catch (error) {
+      tokenMessage.textContent = error.message;
+    } finally {
+      setLoading(tokenSaveBtn, false);
+    }
+  });
+
+  tokenRemoveBtn.addEventListener("click", () => {
+    localStorage.removeItem(TOKEN_KEY);
+    tokenDialog.close();
+    updateAuthUI();
+    toast("Token removed from this browser.", "info");
+  });
+
+  tokenCancelBtn.addEventListener("click", () => tokenDialog.close());
+
+  updateAuthUI();
+  loadState();
+</script>
+</body>
+</html>
