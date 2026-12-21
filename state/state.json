@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T21:28:15+05:30",
+  "generated_at": "2026-12-21T21:42:48+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -12,10 +12,10 @@
       "change_pct": 0.0,
       "lowest": 11999.0,
       "usual": 11999.0,
-      "readings": 10,
-      "last_checked": "2026-12-21T21:28:14+05:30",
-      "last_ok": false,
-      "last_price": null
+      "readings": 11,
+      "last_checked": "2026-12-21T21:42:47+05:30",
+      "last_ok": true,
+      "last_price": 11999.0
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -28,10 +28,10 @@
       "change_pct": 0.0,
       "lowest": 1219.0,
       "usual": 1219.0,
-      "readings": 5,
-      "last_checked": "2026-12-21T21:28:14+05:30",
-      "last_ok": false,
-      "last_price": null
+      "readings": 6,
+      "last_checked": "2026-12-21T21:42:48+05:30",
+      "last_ok": true,
+      "last_price": 1219.0
     }
   ]
 }
