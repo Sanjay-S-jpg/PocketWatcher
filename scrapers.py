@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from urllib.parse import urlparse
 
@@ -39,6 +40,41 @@ def fetch_html(url, session=None):
     resp = session.get(url, headers=headers, timeout=20)
     resp.raise_for_status()
     return resp.text
+
+
+def fetch_html_playwright(url):
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(f"playwright not installed ({exc})") from exc
+
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            headless=True,
+            args=["--disable-blink-features=AutomationControlled"],
+        )
+        try:
+            context = browser.new_context(
+                user_agent=HEADERS["User-Agent"],
+                locale="en-IN",
+                viewport={"width": 1366, "height": 768},
+            )
+            page = context.new_page()
+            response = page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            if response is not None and response.status >= 400:
+                raise RuntimeError(f"HTTP {response.status}")
+            try:
+                page.wait_for_selector(
+                    "#productTitle, .Nx9bqj, ._30jeq3, [itemprop='price'], "
+                    "meta[property='product:price:amount']",
+                    timeout=10000,
+                )
+            except Exception:
+                pass
+            page.wait_for_timeout(1000)
+            return page.content()
+        finally:
+            browser.close()
 
 
 def parse_price(text):
@@ -200,16 +236,34 @@ def parse_generic(soup):
 
 def scrape(url, session=None):
     result = {"ok": False, "name": None, "price": None, "error": None}
+    fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
+
+    html = None
     try:
         html = fetch_html(url, session=session)
     except requests.RequestException as exc:
         result["error"] = f"fetch failed: {exc}"
-        return result
 
-    lowered = html.lower()
-    if any(marker in lowered for marker in BLOCK_MARKERS):
-        result["error"] = "blocked by site (captcha/robot check)"
-        return result
+    blocked = False
+    if html is not None:
+        lowered = html.lower()
+        blocked = any(marker in lowered for marker in BLOCK_MARKERS)
+        if blocked:
+            result["error"] = "blocked by site (captcha/robot check)"
+
+    if html is None or blocked:
+        if not fallback:
+            return result
+        try:
+            html = fetch_html_playwright(url)
+        except Exception as exc:
+            previous = result["error"] or "fetch failed"
+            result["error"] = f"{previous}; browser fallback failed: {exc}"
+            return result
+        lowered = html.lower()
+        if any(marker in lowered for marker in BLOCK_MARKERS):
+            result["error"] = "blocked by site (captcha/robot check, also in headless browser)"
+            return result
 
     soup = BeautifulSoup(html, "lxml")
     host = (urlparse(url).hostname or "").lower()

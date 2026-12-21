@@ -71,7 +71,7 @@ In GitHub: **Settings -> Secrets and variables -> Actions -> New repository secr
 
 | Workflow | Schedule (IST) | Cron (UTC) | What it does |
 |---|---|---|---|
-| `Price check` | Daily 9:00 AM, 1:00 PM, 9:00 PM | `30 3 * * *`, `30 7 * * *`, `30 15 * * *` | Runs `main.py`, exports `state/state.json`, commits cloud state |
+| `Price check` | Daily 9:00 AM, 1:00 PM, 9:00 PM | `30 3 * * *`, `30 7 * * *`, `30 15 * * *` | Runs `main.py` (Playwright fallback for blocked pages), exports `state/state.json`, commits cloud state |
 | `Weekly report` | Sunday 1:00 PM | `30 7 * * 0` | Runs `predictions.py --send` |
 
 - GitHub cron is best-effort and can be delayed a few minutes during busy periods.
@@ -164,7 +164,9 @@ Alert delivery: a Telegram photo of the price chart (current history, dashed tar
 - **Amazon**: `requests` + BeautifulSoup with desktop headers and price selectors, JSON-LD fallback.
 - **Flipkart**: JSON-LD Product data (`name`, `offers.price`) with DOM selector fallbacks.
 - **Other stores**: `<h1>`, Open Graph/product meta tags, `itemprop="price"` and JSON-LD. JavaScript-only sites may return "price not found".
-- Cloud runners use datacenter IPs, so Amazon or Flipkart may occasionally serve a captcha/block page. A failed read is saved as `ok = 0`; 3 in a row trigger the broken-tracker alert. If blocking becomes persistent, options are keeping the local Windows tasks as a fallback, adding Playwright (not included), or moving to a small always-on VM with cron.
+- Cloud runners use datacenter IPs. Amazon serves a captcha/robot page to plain `requests` calls from GitHub runners (observed in testing), while Flipkart worked directly. To handle this, the `Price check` workflow installs Playwright with headless Chromium, caches the browser, and sets `PLAYWRIGHT_FALLBACK=1`. When a plain request fails or returns a block page, `scrapers.py` retries the URL in the headless browser and parses the rendered page (verified to return the normal Amazon page and price from a runner).
+- If the browser fallback also gets blocked, the read is saved as `ok = 0`; 3 in a row trigger the broken-tracker alert. If blocking becomes persistent, options are keeping the local Windows tasks as a fallback or using a paid scraping proxy.
+- Local runs are requests-only by default. To try the browser fallback locally, `pip install playwright`, run `python -m playwright install chromium`, and set `PLAYWRIGHT_FALLBACK=1`.
 - If a store changes its HTML, update selectors in `scrapers.py`.
 
 ## Optional Windows scheduled tasks
