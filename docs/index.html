@@ -798,6 +798,19 @@
     }
   }
 
+  function describeError(raw) {
+    if (!raw) return "the price could not be read.";
+    const text = String(raw).toLowerCase();
+    if (text.includes("captcha") || text.includes("robot check") || text.includes("blocked by site")) {
+      return "blocked by CAPTCHA / robot check.";
+    }
+    if (text.includes("429")) return "rate limited by site (HTTP 429).";
+    if (text.includes("403")) return "access forbidden by site (HTTP 403).";
+    if (text.includes("503")) return "site temporarily unavailable (HTTP 503).";
+    const short = String(raw).replace(/https?:\/\/\S+/g, "[url]").trim();
+    return short.length > 110 ? short.slice(0, 107) + "..." : short;
+  }
+
   function cardHTML(product, index) {
     const store = storeOf(product.url);
     const hasPrice = product.current !== null && product.current !== undefined;
@@ -829,7 +842,7 @@
     }
 
     const warn = product.last_ok === false
-      ? '<div class="warn-strip">Last check failed - the price could not be read.</div>'
+      ? '<div class="warn-strip">Last check failed (' + esc(fmtDate(product.last_checked)) + ') - ' + esc(describeError(product.last_error)) + '</div>'
       : "";
 
     const targetLine = product.target_price !== null && product.target_price !== undefined
@@ -905,7 +918,7 @@
   async function triggerAndWait(token, productId, timeoutMs) {
     const previousGeneratedAt = lastGeneratedAt;
     await triggerCheck(token);
-    const deadline = Date.now() + (timeoutMs || 130000);
+    const deadline = Date.now() + (timeoutMs || 240000);
     while (Date.now() < deadline) {
       await sleep(4000);
       let data;
@@ -962,7 +975,7 @@
       await ghPutFile("products.csv", buildCsv(rows), "Add product " + productId, token);
       addForm.reset();
       toast('Added "' + (name || url) + '". Running the first price check - this takes up to a minute...', "success");
-      const result = await triggerAndWait(token, productId, 130000);
+      const result = await triggerAndWait(token, productId, 240000);
       if (result.timedOut) {
         toast("The check is still running. Refresh in a minute to see the price.", "info");
       } else {
@@ -970,7 +983,7 @@
         if (product && product.last_ok && product.current !== null && product.current !== undefined) {
           toast("Current price: " + fmt(product.current) + ".", "success");
         } else {
-          toast("Added, but the price could not be read yet. Open the Actions log for details.", "warn");
+          toast("Added, but check failed: " + describeError(product ? product.last_error : ""), "warn");
         }
       }
     } catch (error) {
@@ -999,9 +1012,16 @@
       }
       setLoading(button, true);
       try {
-        const result = await triggerAndWait(token, null, 130000);
+        const result = await triggerAndWait(token, null, 240000);
         if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
-        else toast("Prices updated from the latest cloud check.", "success");
+        else {
+          const updated = products.find((p) => p.product_id === id);
+          if (updated && updated.last_ok === false) {
+            toast("Check ran, but failed: " + describeError(updated.last_error), "warn");
+          } else {
+            toast("Prices updated from the latest cloud check.", "success");
+          }
+        }
       } catch (error) {
         toast(error.message, "error");
       } finally {
@@ -1037,7 +1057,7 @@
       render();
       toast("Product removed.", "success");
       try {
-        await triggerAndWait(token, null, 130000);
+        await triggerAndWait(token, null, 240000);
       } catch (error) {
         toast(error.message, "warn");
       }
@@ -1061,9 +1081,16 @@
     }
     setLoading(checkAllBtn, true);
     try {
-      const result = await triggerAndWait(token, null, 130000);
+      const result = await triggerAndWait(token, null, 240000);
       if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
-      else toast("Prices updated from the latest cloud check.", "success");
+      else {
+        const failed = products.filter((p) => p.last_ok === false);
+        if (failed.length) {
+          toast("Check ran, but " + failed.length + " product(s) failed (" + describeError(failed[0].last_error) + ").", "warn");
+        } else {
+          toast("Prices updated from the latest cloud check.", "success");
+        }
+      }
     } catch (error) {
       toast(error.message, "error");
     } finally {

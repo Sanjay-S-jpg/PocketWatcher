@@ -116,6 +116,20 @@ def build_caption(name, summary, target_price, triggered_rules, looking_ahead=No
     return "\n".join(lines)
 
 
+def build_block_message(name, checked_at, error_reason, last_known_price=None):
+    lines = [
+        f"CHECK BLOCKED: {name}",
+        "",
+        f"Checked at: {checked_at}",
+        f"Reason: {error_reason}",
+    ]
+    if last_known_price is not None:
+        lines.append(f"Last known price: {format_inr(last_known_price)}")
+    lines.append("")
+    lines.append("The tracker ran as scheduled, but the site blocked this read.")
+    return "\n".join(lines)
+
+
 def draw_chart(name, history, target_price, output_path=None):
     valid = [row for row in history if row["ok"] and row["price"] is not None]
     if not valid:

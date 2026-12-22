@@ -2,7 +2,8 @@ name: Weekly report
 
 on:
   schedule:
-    - cron: "30 7 * * 0"
+    # Sunday 12:53 PM IST (off-peak odd minute to reduce GitHub cron contention)
+    - cron: "23 7 * * 0"
   workflow_dispatch:
 
 permissions:

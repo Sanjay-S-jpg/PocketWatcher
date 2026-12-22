@@ -2,7 +2,7 @@ import json
 import os
 import re
 import time
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -30,7 +30,46 @@ BLOCK_MARKERS = (
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 RETRY_DELAYS = (4, 10)
+MAX_RETRY_AFTER = 30
 BROWSER_RETRY_DELAY = 6
+
+_AMAZON_ASIN_RE = re.compile(r"/(?:dp|gp/product|product)/([A-Z0-9]{10})", re.I)
+
+
+def clean_url(url):
+    """Strip search/session tracking parameters for cleaner canonical fetches."""
+    raw = (url or "").strip()
+    if not raw:
+        return raw
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if not parsed.scheme or not host:
+        return raw
+
+    if "amazon." in host:
+        match = _AMAZON_ASIN_RE.search(parsed.path + "/")
+        if match:
+            asin = match.group(1).upper()
+            return urlunparse((parsed.scheme, parsed.netloc, f"/dp/{asin}", "", "", ""))
+    elif "flipkart." in host:
+        pid = parse_qs(parsed.query).get("pid", [None])[0]
+        if pid:
+            return urlunparse((parsed.scheme, parsed.netloc, parsed.path, "", urlencode({"pid": pid}), ""))
+
+    return raw
+
+
+def _retry_after_seconds(response, default_delay):
+    if response is None:
+        return default_delay
+    raw = (response.headers.get("Retry-After") or "").strip()
+    if not raw:
+        return default_delay
+    try:
+        delay = float(raw)
+    except ValueError:
+        return default_delay
+    return max(0.0, min(delay, MAX_RETRY_AFTER))
 
 
 def _is_blocked(html):
@@ -70,7 +109,7 @@ def fetch_html_playwright(url):
                 viewport={"width": 1366, "height": 768},
             )
             page = context.new_page()
-            response = page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            response = page.goto(url, wait_until="domcontentloaded", timeout=45000)
             if response is not None and response.status >= 400:
                 raise RuntimeError(f"HTTP {response.status}")
             try:
@@ -247,27 +286,25 @@ def parse_generic(soup):
 def scrape(url, session=None):
     result = {"ok": False, "name": None, "price": None, "error": None}
     fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
+    fetch_url = clean_url(url)
 
     html = None
     for attempt in range(len(RETRY_DELAYS) + 1):
         last_attempt = attempt == len(RETRY_DELAYS)
         try:
-            candidate = fetch_html(url, session=session)
+            candidate = fetch_html(fetch_url, session=session)
         except requests.RequestException as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status is not None and 400 <= status < 500 and status != 429:
-                result["error"] = f"fetch failed: {exc}"
-                return result
+            resp = getattr(exc, "response", None)
+            status = getattr(resp, "status_code", None)
             result["error"] = f"fetch failed: {exc}"
+            if status is not None and status not in RETRY_STATUSES:
+                return result
             if not last_attempt:
-                time.sleep(RETRY_DELAYS[attempt])
+                time.sleep(_retry_after_seconds(resp, RETRY_DELAYS[attempt]))
                 continue
             break
         if _is_blocked(candidate):
             result["error"] = "blocked by site (captcha/robot check)"
-            if not last_attempt:
-                time.sleep(RETRY_DELAYS[attempt])
-                continue
             break
         html = candidate
         result["error"] = None
@@ -280,16 +317,18 @@ def scrape(url, session=None):
         browser_error = None
         for attempt in range(2):
             try:
-                candidate = fetch_html_playwright(url)
+                candidate = fetch_html_playwright(fetch_url)
             except Exception as exc:
                 browser_error = exc
-                if "not installed" in str(exc):
+                err_text = str(exc)
+                if "not installed" in err_text or "HTTP 403" in err_text or "HTTP 429" in err_text:
                     break
             else:
                 if not _is_blocked(candidate):
                     html = candidate
                     break
                 browser_error = "blocked by site (captcha/robot check)"
+                break
             if attempt == 0:
                 time.sleep(BROWSER_RETRY_DELAY)
         if html is None:

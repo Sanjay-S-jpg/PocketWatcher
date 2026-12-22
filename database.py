@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS prices (
     product_id TEXT NOT NULL,
     price REAL,
     checked_at TEXT NOT NULL,
-    ok INTEGER NOT NULL
+    ok INTEGER NOT NULL,
+    error TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_prices_product_time
     ON prices(product_id, checked_at);
@@ -37,29 +38,32 @@ def connect(db_path=DB_PATH):
 def init_db(db_path=DB_PATH):
     with connect(db_path) as conn:
         conn.executescript(SCHEMA)
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(prices)")}
+        if "error" not in columns:
+            conn.execute("ALTER TABLE prices ADD COLUMN error TEXT")
 
 
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
-def save_price(product_id, price, ok=True, checked_at=None, db_path=DB_PATH):
+def save_price(product_id, price, ok=True, checked_at=None, db_path=DB_PATH, error=None):
     checked_at = checked_at or now_iso()
     with connect(db_path) as conn:
         conn.execute(
-            "INSERT INTO prices (product_id, price, checked_at, ok) VALUES (?, ?, ?, ?)",
-            (product_id, price, checked_at, 1 if ok else 0),
+            "INSERT INTO prices (product_id, price, checked_at, ok, error) VALUES (?, ?, ?, ?, ?)",
+            (product_id, price, checked_at, 1 if ok else 0, None if ok else error),
         )
     return checked_at
 
 
 def get_prices(product_id, limit=None, db_path=DB_PATH):
-    query = "SELECT price, checked_at, ok FROM prices WHERE product_id = ? ORDER BY checked_at"
+    query = "SELECT price, checked_at, ok, error FROM prices WHERE product_id = ? ORDER BY checked_at"
     params = [product_id]
     if limit is not None:
         query = (
-            "SELECT price, checked_at, ok FROM ("
-            "SELECT price, checked_at, ok FROM prices WHERE product_id = ? "
+            "SELECT price, checked_at, ok, error FROM ("
+            "SELECT price, checked_at, ok, error FROM prices WHERE product_id = ? "
             "ORDER BY checked_at DESC LIMIT ?"
             ") ORDER BY checked_at"
         )

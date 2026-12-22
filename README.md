@@ -71,11 +71,17 @@ In GitHub: **Settings -> Secrets and variables -> Actions -> New repository secr
 
 | Workflow | Schedule (IST) | Cron (UTC) | What it does |
 |---|---|---|---|
-| `Price check` | Daily 9:00 AM, 1:00 PM, 9:00 PM | `30 3 * * *`, `30 7 * * *`, `30 15 * * *` | Runs `main.py` (Playwright fallback for blocked pages), exports `state/state.json`, commits cloud state |
-| `Weekly report` | Sunday 1:00 PM | `30 7 * * 0` | Runs `predictions.py --send` |
+| `Price check` | Daily 8:47 AM, 12:53 PM, 8:49 PM | `17 3 * * *`, `23 7 * * *`, `19 15 * * *` | Runs `main.py` (Playwright fallback for JS/transient issues), exports `state/state.json`, writes a Job Summary table, commits cloud state |
+| `Weekly report` | Sunday 12:53 PM | `23 7 * * 0` | Runs `predictions.py --send` |
 
-- GitHub cron is best-effort and can be delayed a few minutes during busy periods.
+- GitHub Actions `schedule` is best-effort and **can be delayed by hours or dropped entirely** during busy periods (especially on `:00` / `:30` marks). The schedules above use odd minutes to reduce contention.
+- **Want exact, reliable 3x/day triggers for $0?** Use a free external scheduler like [cron-job.org](https://cron-job.org) to call GitHub's `workflow_dispatch` API at `09:00`, `13:00`, and `21:00` IST:
+  - URL: `https://api.github.com/repos/Sanjay-S-jpg/PocketWatcher/actions/workflows/check.yml/dispatches`
+  - Method: `POST`
+  - Headers: `Authorization: Bearer <fine-grained PAT with Actions: Read and write>`, `Accept: application/vnd.github+json`, `Content-Type: application/json`
+  - Body: `{"ref":"main"}`
 - `Price check` also runs when `trigger.txt` is pushed (used by the dashboard) and from **Actions -> Price check -> Run workflow**.
+- Each check writes a Markdown table to the workflow **Summary** tab showing `OK` vs `FAILED` per product (the job stays green so failed reads still commit `ok = 0` to SQLite and trigger the 3-failure broken alert).
 - Each check copies `state/prices.db` and `state/tracker.log` into place before running, then copies them back and commits `state/`, `products.csv` and `state/state.json` using the built-in `GITHUB_TOKEN` (workflow permission `contents: write`). Commits made by `GITHUB_TOKEN` do not re-trigger workflows.
 - `concurrency: price-tracker` prevents two check runs from writing state at the same time.
 - Workflows set `TZ=Asia/Kolkata` so stored timestamps and daily alert de-duplication use IST.
@@ -164,9 +170,10 @@ Alert delivery: a Telegram photo of the price chart (current history, dashed tar
 - **Amazon**: `requests` + BeautifulSoup with desktop headers and price selectors, JSON-LD fallback.
 - **Flipkart**: JSON-LD Product data (`name`, `offers.price`) with DOM selector fallbacks.
 - **Other stores**: `<h1>`, Open Graph/product meta tags, `itemprop="price"` and JSON-LD. JavaScript-only sites may return "price not found".
-- Cloud runners use datacenter IPs. Amazon serves a captcha/robot page to plain `requests` calls from GitHub runners (observed in testing), while Flipkart worked directly. To handle this, the `Price check` workflow installs Playwright with headless Chromium, caches the browser, and sets `PLAYWRIGHT_FALLBACK=1`. When a plain request fails or returns a block page, `scrapers.py` retries the URL in the headless browser and parses the rendered page (verified to return the normal Amazon page and price from a runner).
-- Retries: plain requests are retried up to 3 times with short backoff on HTTP 429/5xx, network errors and block pages; the browser fallback is tried twice with a short wait. Other 4xx responses (for example 404) fail immediately.
-- If the browser fallback also gets blocked, the read is saved as `ok = 0`; 3 in a row trigger the broken-tracker alert. If blocking becomes persistent, options are keeping the local Windows tasks as a fallback or using a paid scraping proxy.
+- Cloud runners use datacenter IPs. Amazon and Flipkart can intermittently return CAPTCHA/robot pages, HTTP `503`, or HTTP `429` to GitHub runners. To reduce noise, `scrapers.py` cleans tracking query parameters into canonical product URLs before fetching, spaces product checks by a few seconds, and respects `Retry-After` headers on `429`/`5xx` responses.
+- The `Price check` workflow installs Playwright with headless Chromium (`PLAYWRIGHT_FALLBACK=1`) to handle JavaScript-rendered pages or transient `requests` failures. It does **not** bypass or solve CAPTCHAs: if a site explicitly serves a CAPTCHA/robot check (or returns `403`/`429` in the browser), the check stops immediately instead of hammering the site and saves `ok = 0`.
+- Retries: plain requests retry up to 3 times on HTTP `429`/`5xx` or network errors (honoring `Retry-After`, capped at 30s). Other `4xx` responses (for example `404`) and CAPTCHA pages stop retrying immediately. The browser fallback retries once only on transient errors (not on `403`, `429`, or CAPTCHAs).
+- If blocking becomes persistent from GitHub Actions, 3 failures in a row trigger the broken-tracker alert. Since there is no free, reliable way to bypass CAPTCHAs from datacenter IPs, the best **$0** fallback is running the local Windows scheduled task from your home IP (below).
 - Local runs are requests-only by default. To try the browser fallback locally, `pip install playwright`, run `python -m playwright install chromium`, and set `PLAYWRIGHT_FALLBACK=1`.
 - If a store changes its HTML, update selectors in `scrapers.py`.
 

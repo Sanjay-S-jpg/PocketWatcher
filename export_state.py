@@ -29,6 +29,7 @@ def product_state(product):
         "last_checked": last["checked_at"] if last else None,
         "last_ok": bool(last["ok"]) if last else None,
         "last_price": last["price"] if last else None,
+        "last_error": last.get("error") if last and not last["ok"] else None,
     }
 
 

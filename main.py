@@ -2,6 +2,7 @@ import csv
 import logging
 import os
 import sys
+import time
 from pathlib import Path
 
 import database as db
@@ -13,6 +14,7 @@ import scrapers
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_CSV = BASE_DIR / "products.csv"
 LOG_PATH = BASE_DIR / "tracker.log"
+PRODUCT_DELAY_SECONDS = 3
 log = logging.getLogger("price_tracker")
 
 
@@ -73,18 +75,51 @@ def _backfill_name(product, scraped_name):
                 writer.writerow({key: row.get(key) or "" for key in fieldnames})
 
 
+def _classify_block_error(error):
+    text = (error or "").lower()
+    if any(word in text for word in ("captcha", "robot check", "blocked by site")):
+        return "captcha", "Blocked by CAPTCHA / robot check"
+    if "429" in text:
+        return "blocked_429", "Rate limited by site (HTTP 429)"
+    if "403" in text:
+        return "blocked_403", "Access forbidden by site (HTTP 403)"
+    return None, None
+
+
 def process_product(product, session):
     product_id = product["product_id"]
     result = scrapers.scrape(product["url"], session=session)
     _backfill_name(product, result.get("name"))
     ok = bool(result["ok"])
     price = result["price"] if ok else None
-    checked_at = db.save_price(product_id, price, ok=ok)
+    error = None if ok else (result.get("error") or "unknown error")
+    checked_at = db.save_price(product_id, price, ok=ok, error=error)
 
-    status = f"{price:.2f}" if ok else f"FAILED ({result['error']})"
+    status = f"{price:.2f}" if ok else f"FAILED ({error})"
     log.info("[%s] checked_at=%s price=%s", product_id, checked_at, status)
 
     history = db.get_prices(product_id)
+    summary = rules.summarize(history)
+    name = product["name"] or result["name"] or product_id
+    alerts_sent = []
+
+    if not ok:
+        block_rule, block_reason = _classify_block_error(error)
+        if block_rule:
+            msg = notify.build_block_message(
+                name,
+                checked_at,
+                block_reason,
+                last_known_price=summary["current"],
+            )
+            try:
+                notify.send_message(msg)
+                db.record_alert(product_id, block_rule, summary["current"] or 0.0, checked_at)
+                alerts_sent.append(block_rule)
+                log.info("[%s] block notification sent: %s", product_id, block_reason)
+            except Exception as notify_exc:
+                log.error("[%s] failed to send block notification: %s", product_id, notify_exc)
+
     triggered = rules.evaluate(history, product["target_price"])
     today = checked_at[:10]
     new_rules = [
@@ -95,12 +130,10 @@ def process_product(product, session):
             "ok": ok,
             "price": price,
             "name": result.get("name"),
-            "error": result.get("error"),
-            "alerts": [],
+            "error": error,
+            "alerts": alerts_sent,
         }
 
-    summary = rules.summarize(history)
-    name = product["name"] or result["name"] or product_id
     caption = notify.build_caption(
         name,
         summary,
@@ -128,8 +161,8 @@ def process_product(product, session):
         "ok": ok,
         "price": price,
         "name": result.get("name"),
-        "error": result.get("error"),
-        "alerts": [i["rule"] for i in new_rules],
+        "error": error,
+        "alerts": alerts_sent + [i["rule"] for i in new_rules],
     }
 
 
@@ -143,7 +176,9 @@ def main():
 
     errors = 0
     session = scrapers.make_session()
-    for product in products:
+    for index, product in enumerate(products):
+        if index > 0 and PRODUCT_DELAY_SECONDS > 0:
+            time.sleep(PRODUCT_DELAY_SECONDS)
         try:
             process_product(product, session)
         except Exception as exc:
