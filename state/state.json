@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T16:09:23+05:30",
+  "generated_at": "2026-12-23T02:23:40+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -13,25 +13,27 @@
       "lowest": 11999.0,
       "usual": 11999.0,
       "readings": 13,
-      "last_checked": "2026-12-22T16:09:02+05:30",
+      "last_checked": "2026-12-23T02:23:34+05:30",
       "last_ok": false,
-      "last_price": null
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
       "name": "TIMEX Silver Dial Analog Watch  - For Women TWHL41SMU13",
       "url": "https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG&lid=LSTWATGFSRQZYYNGGZGYIT2VV&marketplace=FLIPKART&store=r18&srno=b_1_17&otracker=browse&fm=organic&iid=en_2MjcHRDsQmA6OprwJd1REd6wTmZSKliLoQEdN2zZNev6sfcoddJC0HtdvC8YRa7xfPv_hQQXCFO6ANOLicy7d8n3HGh9YwE3yHOYdHHKLBPTAJhTR0eodjMyd25LPS9u&ppt=browse&ppn=browse&ssid=voofmnjbg00000001797865185219&ov_redirect=true",
       "target_price": 900.0,
-      "current": 1219.0,
+      "current": 1489.0,
       "previous": 1219.0,
-      "change_abs": 0.0,
-      "change_pct": 0.0,
+      "change_abs": 270.0,
+      "change_pct": 22.149302707136997,
       "lowest": 1219.0,
       "usual": 1219.0,
-      "readings": 8,
-      "last_checked": "2026-12-22T16:09:22+05:30",
-      "last_ok": false,
-      "last_price": null
+      "readings": 9,
+      "last_checked": "2026-12-23T02:23:39+05:30",
+      "last_ok": true,
+      "last_price": 1489.0,
+      "last_error": null
     }
   ]
 }
