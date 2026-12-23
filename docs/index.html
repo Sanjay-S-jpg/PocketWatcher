@@ -773,8 +773,44 @@
     return candidate;
   }
 
-  function applyState(data) {
-    products = data.products || [];
+  function pendingProduct(row) {
+    const rawTarget = String(row.target_price ?? "").trim();
+    const parsedTarget = rawTarget ? Number(rawTarget) : null;
+    return {
+      product_id: String(row.product_id || "").trim(),
+      name: String(row.name || "").trim() || String(row.product_id || "").trim(),
+      url: String(row.url || "").trim(),
+      target_price: Number.isFinite(parsedTarget) && parsedTarget > 0 ? parsedTarget : null,
+      current: null,
+      previous: null,
+      change_abs: null,
+      change_pct: null,
+      lowest: null,
+      usual: null,
+      readings: 0,
+      last_checked: null,
+      last_ok: null,
+      last_price: null,
+      last_error: null,
+    };
+  }
+
+  function mergeCsvRows(stateProducts, csvText) {
+    const list = (stateProducts || []).slice();
+    if (!csvText) return list;
+    const seen = new Set(list.map((p) => p.product_id));
+    for (const row of parseCsv(csvText)) {
+      const pid = String(row.product_id || "").trim();
+      const url = String(row.url || "").trim();
+      if (!pid || !url || seen.has(pid)) continue;
+      list.push(pendingProduct(row));
+      seen.add(pid);
+    }
+    return list;
+  }
+
+  function applyState(data, csvText) {
+    products = csvText ? mergeCsvRows(data.products || [], csvText) : (data.products || []);
     lastGeneratedAt = data.generated_at || null;
     stateLoaded = true;
     render();
@@ -783,16 +819,19 @@
 
   async function loadState() {
     try {
-      const text = await ghRaw("state/state.json");
+      const [text, csvText] = await Promise.all([
+        ghRaw("state/state.json"),
+        ghRaw("products.csv").catch(() => null),
+      ]);
       if (!text) {
-        products = [];
+        products = mergeCsvRows([], csvText);
         lastGeneratedAt = null;
-        stateLoaded = false;
+        stateLoaded = products.length > 0;
         render();
         lastRunEl.textContent = "";
         return;
       }
-      applyState(JSON.parse(text));
+      applyState(JSON.parse(text), csvText);
     } catch (error) {
       toast(error.message, "error");
     }
@@ -971,8 +1010,12 @@
       if (existing.has(identity)) throw new Error("That product is already in your list.");
       const ids = new Set(rows.map((row) => (row.product_id || "").trim()));
       const productId = makeProductId(identity, ids);
-      rows.push({ product_id: productId, name, url, target_price: target === null ? "" : String(target) });
+      const newRow = { product_id: productId, name, url, target_price: target === null ? "" : String(target) };
+      rows.push(newRow);
       await ghPutFile("products.csv", buildCsv(rows), "Add product " + productId, token);
+      products.push(pendingProduct(newRow));
+      stateLoaded = true;
+      render();
       addForm.reset();
       toast('Added "' + (name || url) + '". Running the first price check - this takes up to a minute...', "success");
       const result = await triggerAndWait(token, productId, 240000);

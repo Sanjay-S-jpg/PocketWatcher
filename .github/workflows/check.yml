@@ -96,25 +96,77 @@ jobs:
       - name: Save cloud state
         if: always()
         run: |
-          mkdir -p state
-          if [ -f prices.db ]; then cp prices.db state/prices.db; fi
-          if [ -f tracker.log ]; then cp tracker.log state/tracker.log; fi
+          mkdir -p state /tmp/pw_backup
+          if [ -f prices.db ]; then cp prices.db /tmp/pw_backup/prices.db; fi
+          if [ -f tracker.log ]; then cp tracker.log /tmp/pw_backup/tracker.log; fi
+          python - <<'EOF'
+          import csv, json
+          from pathlib import Path
+          names = {}
+          p = Path("products.csv")
+          if p.exists():
+              with p.open(newline="", encoding="utf-8-sig") as handle:
+                  for row in csv.DictReader(handle):
+                      pid = (row.get("product_id") or "").strip()
+                      name = (row.get("name") or "").strip()
+                      if pid and name:
+                          names[pid] = name
+          Path("/tmp/pw_backup/names.json").write_text(json.dumps(names, ensure_ascii=False), encoding="utf-8")
+          EOF
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in state/prices.db state/tracker.log state/state.json products.csv; do
-            if [ -f "$f" ]; then git add -f "$f"; fi
-          done
-          if git diff --cached --quiet; then
-            echo "No state changes to commit"
-            exit 0
-          fi
-          git commit -m "chore: price check $(date +'%Y-%m-%d %H:%M IST')"
-          for i in 1 2 3; do
-            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+
+          for i in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            mkdir -p state
+            if [ -f /tmp/pw_backup/prices.db ]; then
+              cp /tmp/pw_backup/prices.db prices.db
+              cp /tmp/pw_backup/prices.db state/prices.db
+            fi
+            if [ -f /tmp/pw_backup/tracker.log ]; then
+              cp /tmp/pw_backup/tracker.log tracker.log
+              cp /tmp/pw_backup/tracker.log state/tracker.log
+            fi
+            python - <<'EOF'
+          import csv, json
+          from pathlib import Path
+          names_file = Path("/tmp/pw_backup/names.json")
+          csv_file = Path("products.csv")
+          if not names_file.exists() or not csv_file.exists():
+              raise SystemExit(0)
+          names = json.loads(names_file.read_text(encoding="utf-8"))
+          with csv_file.open(newline="", encoding="utf-8-sig") as handle:
+              reader = csv.DictReader(handle)
+              fieldnames = reader.fieldnames or ["product_id", "name", "url", "target_price"]
+              rows = list(reader)
+          changed = False
+          for row in rows:
+              pid = (row.get("product_id") or "").strip()
+              if pid in names and not (row.get("name") or "").strip():
+                  row["name"] = names[pid]
+                  changed = True
+          if changed:
+              with csv_file.open("w", newline="", encoding="utf-8") as handle:
+                  writer = csv.DictWriter(handle, fieldnames=fieldnames)
+                  writer.writeheader()
+                  for row in rows:
+                      writer.writerow({k: row.get(k) or "" for k in fieldnames})
+          EOF
+            python export_state.py state/state.json
+            for f in state/prices.db state/tracker.log state/state.json products.csv; do
+              if [ -f "$f" ]; then git add -f "$f"; fi
+            done
+            if git diff --cached --quiet; then
+              echo "No state changes to commit"
               exit 0
             fi
-            git rebase --abort 2>/dev/null || true
-            sleep 5
+            git commit -m "chore: price check $(date +'%Y-%m-%d %H:%M IST')"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep 4
           done
           echo "Failed to push state changes"
           exit 1
