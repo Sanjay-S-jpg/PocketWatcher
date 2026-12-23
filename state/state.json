@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T20:29:36+05:30",
+  "generated_at": "2026-12-24T02:16:29+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -12,11 +12,11 @@
       "change_pct": 0.0,
       "lowest": 11999.0,
       "usual": 11999.0,
-      "readings": 15,
-      "last_checked": "2026-12-23T20:28:59+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
+      "readings": 16,
+      "last_checked": "2026-12-24T02:15:53+05:30",
+      "last_ok": true,
+      "last_price": 11999.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -24,13 +24,13 @@
       "url": "https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG&lid=LSTWATGFSRQZYYNGGZGYIT2VV&marketplace=FLIPKART&store=r18&srno=b_1_17&otracker=browse&fm=organic&iid=en_2MjcHRDsQmA6OprwJd1REd6wTmZSKliLoQEdN2zZNev6sfcoddJC0HtdvC8YRa7xfPv_hQQXCFO6ANOLicy7d8n3HGh9YwE3yHOYdHHKLBPTAJhTR0eodjMyd25LPS9u&ppt=browse&ppn=browse&ssid=voofmnjbg00000001797865185219&ov_redirect=true",
       "target_price": 900.0,
       "current": 1559.0,
-      "previous": 2965.0,
-      "change_abs": -1406.0,
-      "change_pct": -47.41989881956155,
+      "previous": 1559.0,
+      "change_abs": 0.0,
+      "change_pct": 0.0,
       "lowest": 1219.0,
       "usual": 1219.0,
-      "readings": 12,
-      "last_checked": "2026-12-23T20:29:04+05:30",
+      "readings": 13,
+      "last_checked": "2026-12-24T02:15:57+05:30",
       "last_ok": true,
       "last_price": 1559.0,
       "last_error": null
@@ -46,8 +46,8 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 3,
-      "last_checked": "2026-12-23T20:29:08+05:30",
+      "readings": 4,
+      "last_checked": "2026-12-24T02:16:01+05:30",
       "last_ok": true,
       "last_price": 292.0,
       "last_error": null
@@ -63,8 +63,8 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 3,
-      "last_checked": "2026-12-23T20:29:12+05:30",
+      "readings": 4,
+      "last_checked": "2026-12-24T02:16:05+05:30",
       "last_ok": true,
       "last_price": 1499.0,
       "last_error": null
@@ -80,8 +80,8 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 3,
-      "last_checked": "2026-12-23T20:29:17+05:30",
+      "readings": 4,
+      "last_checked": "2026-12-24T02:16:09+05:30",
       "last_ok": true,
       "last_price": 1099.0,
       "last_error": null
@@ -97,8 +97,8 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 3,
-      "last_checked": "2026-12-23T20:29:21+05:30",
+      "readings": 4,
+      "last_checked": "2026-12-24T02:16:13+05:30",
       "last_ok": true,
       "last_price": 253.0,
       "last_error": null
@@ -114,8 +114,8 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 3,
-      "last_checked": "2026-12-23T20:29:25+05:30",
+      "readings": 4,
+      "last_checked": "2026-12-24T02:16:17+05:30",
       "last_ok": true,
       "last_price": 889.0,
       "last_error": null
@@ -131,8 +131,8 @@
       "change_pct": 0.0,
       "lowest": 6999.0,
       "usual": 6999.0,
-      "readings": 2,
-      "last_checked": "2026-12-23T20:29:31+05:30",
+      "readings": 3,
+      "last_checked": "2026-12-24T02:16:22+05:30",
       "last_ok": true,
       "last_price": 6999.0,
       "last_error": null
@@ -148,8 +148,8 @@
       "change_pct": 0.0,
       "lowest": 699.0,
       "usual": 699.0,
-      "readings": 2,
-      "last_checked": "2026-12-23T20:29:35+05:30",
+      "readings": 3,
+      "last_checked": "2026-12-24T02:16:27+05:30",
       "last_ok": true,
       "last_price": 699.0,
       "last_error": null
