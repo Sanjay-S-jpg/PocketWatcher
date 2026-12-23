@@ -27,3 +27,12 @@
 2026-12-23 02:23:34 INFO [skullcandy-method-360-anc] checked_at=2026-12-23T02:23:34+05:30 price=FAILED (blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check))
 2026-12-23 02:23:35 INFO [skullcandy-method-360-anc] block notification sent: Blocked by CAPTCHA / robot check
 2026-12-23 02:23:39 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-23T02:23:39+05:30 price=1489.00
+2026-12-23 10:56:18 INFO [skullcandy-method-360-anc] checked_at=2026-12-23T10:56:18+05:30 price=11999.00
+2026-12-23 10:56:22 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-23T10:56:22+05:30 price=1489.00
+2026-12-23 10:56:26 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-23T10:56:26+05:30 price=292.00
+2026-12-23 10:56:30 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-23T10:56:30+05:30 price=1499.00
+2026-12-23 10:56:34 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-23T10:56:34+05:30 price=1099.00
+2026-12-23 10:56:55 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-23T10:56:55+05:30 price=253.00
+2026-12-23 10:56:59 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-23T10:56:59+05:30 price=849.00
+2026-12-23 10:57:04 INFO [amazon-b0d2mw6l54] checked_at=2026-12-23T10:57:04+05:30 price=6999.00
+2026-12-23 10:57:09 INFO [amazon-b0f48nmfrm] checked_at=2026-12-23T10:57:09+05:30 price=699.00
