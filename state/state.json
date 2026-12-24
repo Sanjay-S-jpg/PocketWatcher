@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T20:27:08+05:30",
+  "generated_at": "2026-12-25T02:13:07+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -13,7 +13,7 @@
       "lowest": 11999.0,
       "usual": 11999.0,
       "readings": 17,
-      "last_checked": "2026-12-24T20:26:10+05:30",
+      "last_checked": "2026-12-25T02:12:08+05:30",
       "last_ok": false,
       "last_price": null,
       "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
@@ -28,9 +28,9 @@
       "change_abs": 0.0,
       "change_pct": 0.0,
       "lowest": 1219.0,
-      "usual": 1219.0,
-      "readings": 15,
-      "last_checked": "2026-12-24T20:26:15+05:30",
+      "usual": 1354.0,
+      "readings": 16,
+      "last_checked": "2026-12-25T02:12:12+05:30",
       "last_ok": true,
       "last_price": 1559.0,
       "last_error": null
@@ -46,8 +46,8 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 6,
-      "last_checked": "2026-12-24T20:26:19+05:30",
+      "readings": 7,
+      "last_checked": "2026-12-25T02:12:16+05:30",
       "last_ok": true,
       "last_price": 292.0,
       "last_error": null
@@ -63,8 +63,8 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 6,
-      "last_checked": "2026-12-24T20:26:23+05:30",
+      "readings": 7,
+      "last_checked": "2026-12-25T02:12:21+05:30",
       "last_ok": true,
       "last_price": 1499.0,
       "last_error": null
@@ -80,8 +80,8 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 6,
-      "last_checked": "2026-12-24T20:26:27+05:30",
+      "readings": 7,
+      "last_checked": "2026-12-25T02:12:24+05:30",
       "last_ok": true,
       "last_price": 1099.0,
       "last_error": null
@@ -97,8 +97,8 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 6,
-      "last_checked": "2026-12-24T20:26:31+05:30",
+      "readings": 7,
+      "last_checked": "2026-12-25T02:12:28+05:30",
       "last_ok": true,
       "last_price": 253.0,
       "last_error": null
@@ -114,8 +114,8 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 6,
-      "last_checked": "2026-12-24T20:26:35+05:30",
+      "readings": 7,
+      "last_checked": "2026-12-25T02:12:33+05:30",
       "last_ok": true,
       "last_price": 889.0,
       "last_error": null
@@ -132,7 +132,7 @@
       "lowest": 6999.0,
       "usual": 6999.0,
       "readings": 3,
-      "last_checked": "2026-12-24T20:26:50+05:30",
+      "last_checked": "2026-12-25T02:12:47+05:30",
       "last_ok": false,
       "last_price": null,
       "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
@@ -149,7 +149,7 @@
       "lowest": 699.0,
       "usual": 699.0,
       "readings": 3,
-      "last_checked": "2026-12-24T20:27:05+05:30",
+      "last_checked": "2026-12-25T02:13:04+05:30",
       "last_ok": false,
       "last_price": null,
       "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
