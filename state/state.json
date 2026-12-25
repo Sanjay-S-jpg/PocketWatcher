@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T20:24:28+05:30",
+  "generated_at": "2026-12-26T02:08:33+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -13,10 +13,10 @@
       "lowest": 11999.0,
       "usual": 11999.0,
       "readings": 19,
-      "last_checked": "2026-12-25T20:23:47+05:30",
-      "last_ok": true,
-      "last_price": 11999.0,
-      "last_error": null
+      "last_checked": "2026-12-26T02:07:35+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -29,8 +29,8 @@
       "change_pct": 0.0,
       "lowest": 1219.0,
       "usual": 1489.0,
-      "readings": 17,
-      "last_checked": "2026-12-25T20:23:51+05:30",
+      "readings": 18,
+      "last_checked": "2026-12-26T02:07:40+05:30",
       "last_ok": true,
       "last_price": 1559.0,
       "last_error": null
@@ -46,8 +46,8 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 8,
-      "last_checked": "2026-12-25T20:23:55+05:30",
+      "readings": 9,
+      "last_checked": "2026-12-26T02:07:44+05:30",
       "last_ok": true,
       "last_price": 292.0,
       "last_error": null
@@ -63,8 +63,8 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 8,
-      "last_checked": "2026-12-25T20:23:59+05:30",
+      "readings": 9,
+      "last_checked": "2026-12-26T02:07:48+05:30",
       "last_ok": true,
       "last_price": 1499.0,
       "last_error": null
@@ -80,8 +80,8 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 8,
-      "last_checked": "2026-12-25T20:24:04+05:30",
+      "readings": 9,
+      "last_checked": "2026-12-26T02:07:52+05:30",
       "last_ok": true,
       "last_price": 1099.0,
       "last_error": null
@@ -97,8 +97,8 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 8,
-      "last_checked": "2026-12-25T20:24:07+05:30",
+      "readings": 9,
+      "last_checked": "2026-12-26T02:07:56+05:30",
       "last_ok": true,
       "last_price": 253.0,
       "last_error": null
@@ -114,8 +114,8 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 8,
-      "last_checked": "2026-12-25T20:24:12+05:30",
+      "readings": 9,
+      "last_checked": "2026-12-26T02:08:00+05:30",
       "last_ok": true,
       "last_price": 889.0,
       "last_error": null
@@ -132,10 +132,10 @@
       "lowest": 1764.0,
       "usual": 6999.0,
       "readings": 5,
-      "last_checked": "2026-12-25T20:24:19+05:30",
-      "last_ok": true,
-      "last_price": 1764.0,
-      "last_error": null
+      "last_checked": "2026-12-26T02:08:15+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -149,10 +149,10 @@
       "lowest": 699.0,
       "usual": 699.0,
       "readings": 5,
-      "last_checked": "2026-12-25T20:24:26+05:30",
-      "last_ok": true,
-      "last_price": 699.0,
-      "last_error": null
+      "last_checked": "2026-12-26T02:08:31+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
     }
   ]
 }
