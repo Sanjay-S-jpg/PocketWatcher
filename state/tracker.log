@@ -140,3 +140,19 @@
 2026-12-26 02:08:16 INFO [amazon-b0d2mw6l54] block notification sent: Blocked by CAPTCHA / robot check
 2026-12-26 02:08:31 INFO [amazon-b0f48nmfrm] checked_at=2026-12-26T02:08:31+05:30 price=FAILED (blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check))
 2026-12-26 02:08:32 INFO [amazon-b0f48nmfrm] block notification sent: Blocked by CAPTCHA / robot check
+2026-12-26 02:12:47 INFO [skullcandy-method-360-anc] checked_at=2026-12-26T02:12:47+05:30 price=11999.00
+2026-12-26 02:13:05 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-26T02:13:05+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG; browser fallback failed: HTTP 429)
+2026-12-26 02:13:05 INFO [flipkart-watgfsrqzyynggzg] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:13:23 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-26T02:13:23+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/plum-bodylovin-orchid-you-not-long-lasting-floral-fragrance-luxury-perfume-eau-de-parfum-15-ml/p/itmb035a9ae8476c?pid=PERG7ZVFZQDKUZH8; browser fallback failed: HTTP 429)
+2026-12-26 02:13:23 INFO [flipkart-perg7zvfzqdkuzh8] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:13:41 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-26T02:13:41+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/spinbot-rage-mk87-80-led-backlit-26-anti-ghosting-key-red-linear-switches-mechanical-wired-usb-tenkeyless-gaming-keyboard-compatible-desktop-laptop-mac-tablet-compact-layout-12-inch-smartphone-slot-26-key-anti-ghosting-backlit-led-illumination/p/itme970fe9e2b8a4?pid=ACCHH6BPKJRZKG9N; browser fallback failed: HTTP 429)
+2026-12-26 02:13:42 INFO [flipkart-acchh6bpkjrzkg9n] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:13:59 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-26T02:13:59+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/portronics-bubble-3-0-wireless-bluetooth-rechargeable-keyboard-dual-height-adjustment-bluetooth-standard-laptop-keyboard-compatible-laptop-desktop-3x-2-4ghz-connectivity-type-c-battery-dual-stand-integrated-numpad-multimedia-keys-microsoft-copilot-integration/p/itm379ac52153c8b?pid=ACCHGFH44UAQ6RYD; browser fallback failed: HTTP 429)
+2026-12-26 02:14:00 INFO [flipkart-acchgfh44uaq6ryd] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:14:17 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-26T02:14:17+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/legend-eyewear-spectacle-sunglasses/p/itm0e38849ce9e46?pid=SGLHEDE9CERRF7NT; browser fallback failed: HTTP 429)
+2026-12-26 02:14:18 INFO [flipkart-sglhede9cerrf7nt] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:14:36 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-26T02:14:36+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-tw0tg7304-blue-dial-stainless-steel-analog-watch-men/p/itmb0ba83cea93fa?pid=WATFUQEWBYFZ7GFJ; browser fallback failed: HTTP 429)
+2026-12-26 02:14:36 INFO [flipkart-watfuqewbyfz7gfj] block notification sent: Rate limited by site (HTTP 429)
+2026-12-26 02:14:58 INFO [amazon-b0d2mw6l54] checked_at=2026-12-26T02:14:58+05:30 price=1764.00
+2026-12-26 02:14:59 INFO [amazon-b0d2mw6l54] alert sent with graph: target
+2026-12-26 02:15:21 INFO [amazon-b0f48nmfrm] checked_at=2026-12-26T02:15:21+05:30 price=699.00
