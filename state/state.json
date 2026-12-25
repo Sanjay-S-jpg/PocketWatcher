@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T02:13:07+05:30",
+  "generated_at": "2026-12-25T16:02:31+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -12,11 +12,11 @@
       "change_pct": 0.0,
       "lowest": 11999.0,
       "usual": 11999.0,
-      "readings": 17,
-      "last_checked": "2026-12-25T02:12:08+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
+      "readings": 18,
+      "last_checked": "2026-12-25T16:00:27+05:30",
+      "last_ok": true,
+      "last_price": 11999.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -30,10 +30,10 @@
       "lowest": 1219.0,
       "usual": 1354.0,
       "readings": 16,
-      "last_checked": "2026-12-25T02:12:12+05:30",
-      "last_ok": true,
-      "last_price": 1559.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:00:45+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "flipkart-perg7zvfzqdkuzh8",
@@ -47,10 +47,10 @@
       "lowest": 292.0,
       "usual": 292.0,
       "readings": 7,
-      "last_checked": "2026-12-25T02:12:16+05:30",
-      "last_ok": true,
-      "last_price": 292.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:01:04+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/plum-bodylovin-orchid-you-not-long-lasting-floral-fragrance-luxury-perfume-eau-de-parfum-15-ml/p/itmb035a9ae8476c?pid=PERG7ZVFZQDKUZH8; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "flipkart-acchh6bpkjrzkg9n",
@@ -64,10 +64,10 @@
       "lowest": 1499.0,
       "usual": 1499.0,
       "readings": 7,
-      "last_checked": "2026-12-25T02:12:21+05:30",
-      "last_ok": true,
-      "last_price": 1499.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:01:22+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/spinbot-rage-mk87-80-led-backlit-26-anti-ghosting-key-red-linear-switches-mechanical-wired-usb-tenkeyless-gaming-keyboard-compatible-desktop-laptop-mac-tablet-compact-layout-12-inch-smartphone-slot-26-key-anti-ghosting-backlit-led-illumination/p/itme970fe9e2b8a4?pid=ACCHH6BPKJRZKG9N; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "flipkart-acchgfh44uaq6ryd",
@@ -81,10 +81,10 @@
       "lowest": 1099.0,
       "usual": 1099.0,
       "readings": 7,
-      "last_checked": "2026-12-25T02:12:24+05:30",
-      "last_ok": true,
-      "last_price": 1099.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:01:40+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/portronics-bubble-3-0-wireless-bluetooth-rechargeable-keyboard-dual-height-adjustment-bluetooth-standard-laptop-keyboard-compatible-laptop-desktop-3x-2-4ghz-connectivity-type-c-battery-dual-stand-integrated-numpad-multimedia-keys-microsoft-copilot-integration/p/itm379ac52153c8b?pid=ACCHGFH44UAQ6RYD; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "flipkart-sglhede9cerrf7nt",
@@ -98,10 +98,10 @@
       "lowest": 253.0,
       "usual": 253.0,
       "readings": 7,
-      "last_checked": "2026-12-25T02:12:28+05:30",
-      "last_ok": true,
-      "last_price": 253.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:01:58+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/legend-eyewear-spectacle-sunglasses/p/itm0e38849ce9e46?pid=SGLHEDE9CERRF7NT; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "flipkart-watfuqewbyfz7gfj",
@@ -115,27 +115,27 @@
       "lowest": 849.0,
       "usual": 889.0,
       "readings": 7,
-      "last_checked": "2026-12-25T02:12:33+05:30",
-      "last_ok": true,
-      "last_price": 889.0,
-      "last_error": null
+      "last_checked": "2026-12-25T16:02:17+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-tw0tg7304-blue-dial-stainless-steel-analog-watch-men/p/itmb0ba83cea93fa?pid=WATFUQEWBYFZ7GFJ; browser fallback failed: HTTP 429"
     },
     {
       "product_id": "amazon-b0d2mw6l54",
       "name": "Nothing Ear (a) 2024 | ChatGPT Compatible | Hi-Res Audio | LDAC Bluetooth Headset (White, True Wireless)",
       "url": "https://www.amazon.in/dp/B0D2MW6L54/?coliid=I2OI5XV8TAHQYG&colid=1NNX6YCY19ATB&psc=1&ref_=list_c_wl_lv_ov_lig_dp_it",
       "target_price": 5000.0,
-      "current": 6999.0,
+      "current": 1764.0,
       "previous": 6999.0,
-      "change_abs": 0.0,
-      "change_pct": 0.0,
-      "lowest": 6999.0,
+      "change_abs": -5235.0,
+      "change_pct": -74.7963994856408,
+      "lowest": 1764.0,
       "usual": 6999.0,
-      "readings": 3,
-      "last_checked": "2026-12-25T02:12:47+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
+      "readings": 4,
+      "last_checked": "2026-12-25T16:02:23+05:30",
+      "last_ok": true,
+      "last_price": 1764.0,
+      "last_error": null
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -148,11 +148,11 @@
       "change_pct": 0.0,
       "lowest": 699.0,
       "usual": 699.0,
-      "readings": 3,
-      "last_checked": "2026-12-25T02:13:04+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "blocked by site (captcha/robot check); browser fallback failed: blocked by site (captcha/robot check)"
+      "readings": 4,
+      "last_checked": "2026-12-25T16:02:30+05:30",
+      "last_ok": true,
+      "last_price": 699.0,
+      "last_error": null
     }
   ]
 }
