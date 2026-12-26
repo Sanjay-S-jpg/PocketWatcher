@@ -1,12 +1,19 @@
 # ProdEstimator
 
-A personal price tracker for Amazon.in and Flipkart links. It checks your chosen products three times a day in the cloud (GitHub Actions) at 9:00 AM, 1:00 PM and 9:00 PM IST, stores every price reading in SQLite, sends Telegram alerts with a graph when a buying rule matches, and gives rough "when might it drop" hints. A web dashboard (GitHub Pages, plus an optional local Flask version) lets you add products, review prices, and trigger checks manually.
+A personal price tracker for Amazon.in and Flipkart links. It supports **both** scheduled cloud checks (GitHub Actions cron) and scheduled local checks with automatic GitHub sync (`run_local.py`), stores every price reading in SQLite, sends Telegram alerts with a graph when a buying rule matches, and gives rough "when might it drop" hints. A web dashboard (GitHub Pages, plus an optional local Flask version) lets you add products, review prices, and trigger checks manually.
 
 ## Features
 
+- **Dual scheduling modes** (pick one at a time so the database stays in sync):
+  - **Local auto-sync mode (active):** runs twice daily (1:00 PM and 9:00 PM IST) from your home IP via Windows Task Scheduler (`run_local.py`), pulls latest `products.csv`/`state/`, checks prices, and pushes updated `state/` to GitHub Pages.
+  - **Cloud cron mode (supported, currently paused):** runs via GitHub Actions `schedule:` in `.github/workflows/check.yml`; uncomment the `schedule:` block anytime to switch back.
 - Price tracking for a list of products in `products.csv` (INR targets).
 - Dedicated parsers for Amazon and Flipkart (Flipkart uses embedded JSON-LD structured data), plus a generic fallback for other stores.
+- Amazon out-of-stock detection (`#availability` / `#outOfStock`) with scoped buy-box selectors so unrelated sponsored/carousel prices are ignored.
+- Rate-limit hardening: per-domain circuit breaker, domain interleaving, `Retry-After` (seconds and HTTP-date) handling, and consolidated deduplicated site-pause alerts (max 1 per domain per day).
+- Raw HTML debugging snapshots saved locally to `raw_html/` whenever a price rule triggers (`target`, `discount`, or `lowest`).
 - SQLite history of every check (price, timestamp, success/failure) and a log of alerts already sent.
+- Unit test suite in `tests/` (70 tests covering scrapers, database, rules, circuit breaker, notifications, predictions, and local sync).
 - Alert rules:
   - **Target**: current price is at or below your target price.
   - **Unusual discount**: price is 15% or more below the trailing 30-day median (needs 14+ days of data).
@@ -26,28 +33,32 @@ A personal price tracker for Amazon.in and Flipkart links. It checks your chosen
 ```
 ProdEstimator/
   products.csv          tracked products: product_id, name, url, target_price
-  main.py               runs one full check cycle
+  main.py               runs one full check cycle (interleaving, circuit breaker, HTML snapshots)
+  run_local.py          local wrapper with ON/OFF toggles that auto-syncs state/ to GitHub
   scrapers.py           fetches pages and extracts product name + price
   database.py           SQLite schema and helpers
   rules.py              alert rule evaluation and summary stats
-  notify.py             alert captions, Matplotlib charts, Telegram sending
+  notify.py             alert captions, domain-pause summaries, Matplotlib charts, Telegram sending
   predictions.py        sale hints, dip-pattern analysis, weekly report
   export_state.py       writes state/state.json for the online dashboard
+  tests/                unit test suite (run tests/test_all.py)
   state/
-    prices.db           cloud copy of the price database
-    tracker.log         cloud copy of the run log
+    prices.db           shared cloud copy of the price database
+    tracker.log         shared cloud copy of the run log
     state.json          dashboard data snapshot (written after every check)
+  raw_html/             local HTML snapshots saved when price rules trigger (git-ignored)
   trigger.txt           touched by the dashboard to start a check via GitHub Actions
   docs/
     index.html          static GitHub Pages dashboard (reads/writes repo via GitHub API)
   .github/workflows/
-    check.yml           scheduled checks + manual trigger + state commit
+    check.yml           cloud cron check (paused when local mode is active) + manual trigger
     weekly-report.yml   scheduled weekly Telegram report
   web.py                optional local Flask dashboard server and JSON API
   templates/index.html  local dashboard frontend
   .env                  Telegram token and chat ID for local runs (private, git-ignored)
   prices.db             local SQLite database (git-ignored)
   tracker.log           local run log (git-ignored)
+  local_sync.log        local wrapper sync log (git-ignored)
   requirements.txt      Python dependencies
   .gitignore
 ```
@@ -71,8 +82,12 @@ In GitHub: **Settings -> Secrets and variables -> Actions -> New repository secr
 
 | Workflow | Schedule (IST) | Cron (UTC) | What it does |
 |---|---|---|---|
-| `Price check` | Daily 8:47 AM, 12:53 PM, 8:49 PM | `17 3 * * *`, `23 7 * * *`, `19 15 * * *` | Runs `main.py` (Playwright fallback for JS/transient issues), exports `state/state.json`, writes a Job Summary table, commits cloud state |
+| `Price check` | Daily 8:47 AM, 12:53 PM, 8:49 PM *(commented out while local mode is active)* | `17 3 * * *`, `23 7 * * *`, `19 15 * * *` | Runs `main.py` (Playwright fallback for transient network errors), exports `state/state.json`, writes a Job Summary table, commits cloud state |
 | `Weekly report` | Sunday 12:53 PM | `23 7 * * 0` | Runs `predictions.py --send` |
+
+- **Switching between cloud cron and local mode:** run only one automatic schedule at a time so `state/prices.db` stays a single source of truth.
+  - To use **cloud cron**: uncomment the `schedule:` lines in `.github/workflows/check.yml`, push, and either disable `PriceTrackerLocal` or set `LOCAL_TRACKER_ENABLED = False` in `run_local.py`.
+  - To use **local mode**: keep `schedule:` commented out in `check.yml` and keep `PriceTrackerLocal` enabled (see [Local auto-sync mode](#local-auto-sync-mode-recommended-for-fewer-blocks)).
 
 - GitHub Actions `schedule` is best-effort and **can be delayed by hours or dropped entirely** during busy periods (especially on `:00` / `:30` marks). The schedules above use odd minutes to reduce contention.
 - **Want exact, reliable 3x/day triggers for $0?** Use a free external scheduler like [cron-job.org](https://cron-job.org) to call GitHub's `workflow_dispatch` API at `09:00`, `13:00`, and `21:00` IST:
@@ -167,27 +182,77 @@ Alert delivery: a Telegram photo of the price chart (current history, dashed tar
 
 ## Scraper notes and known risks
 
-- **Amazon**: `requests` + BeautifulSoup with desktop headers and price selectors, JSON-LD fallback.
+- **Amazon**: `requests` + BeautifulSoup with scoped buy-box selectors (`#corePrice_feature_div`, `#corePriceDisplay_desktop_feature_div`, `.priceToPay`, `#priceblock_ourprice`, `#priceblock_dealprice`) and JSON-LD fallback. Unscoped `span.a-price` fallback was removed so sponsored/carousel prices cannot overwrite out-of-stock products. Pages marked unavailable in `#availability` / `#outOfStock` return `product currently unavailable (out of stock)`.
 - **Flipkart**: JSON-LD Product data (`name`, `offers.price`) with DOM selector fallbacks.
 - **Other stores**: `<h1>`, Open Graph/product meta tags, `itemprop="price"` and JSON-LD. JavaScript-only sites may return "price not found".
-- Cloud runners use datacenter IPs. Amazon and Flipkart can intermittently return CAPTCHA/robot pages, HTTP `503`, or HTTP `429` to GitHub runners. To reduce noise, `scrapers.py` cleans tracking query parameters into canonical product URLs before fetching, spaces product checks by a few seconds, and respects `Retry-After` headers on `429`/`5xx` responses.
-- The `Price check` workflow installs Playwright with headless Chromium (`PLAYWRIGHT_FALLBACK=1`) to handle JavaScript-rendered pages or transient `requests` failures. It does **not** bypass or solve CAPTCHAs: if a site explicitly serves a CAPTCHA/robot check (or returns `403`/`429` in the browser), the check stops immediately instead of hammering the site and saves `ok = 0`.
-- Retries: plain requests retry up to 3 times on HTTP `429`/`5xx` or network errors (honoring `Retry-After`, capped at 30s). Other `4xx` responses (for example `404`) and CAPTCHA pages stop retrying immediately. The browser fallback retries once only on transient errors (not on `403`, `429`, or CAPTCHAs).
-- If blocking becomes persistent from GitHub Actions, 3 failures in a row trigger the broken-tracker alert. Since there is no free, reliable way to bypass CAPTCHAs from datacenter IPs, the best **$0** fallback is running the local Windows scheduled task from your home IP (below).
-- Local runs are requests-only by default. To try the browser fallback locally, `pip install playwright`, run `python -m playwright install chromium`, and set `PLAYWRIGHT_FALLBACK=1`.
-- If a store changes its HTML, update selectors in `scrapers.py`.
+- **Rate-limit & block protection**:
+  - `scrapers.py` cleans tracking query parameters into canonical product URLs and parses both numeric and HTTP-date `Retry-After` headers.
+  - On `HTTP 429`, it retries at most once (only if the server sends a `Retry-After` within `MAX_RETRY_AFTER = 30s`); otherwise it stops immediately.
+  - On `HTTP 403`, `429`, `503`, or CAPTCHA/robot-check pages, Playwright fallback is skipped—it never re-requests a rate-limited or blocked response, and does not bypass or solve CAPTCHAs.
+  - `main.py` interleaves products across domains (e.g., Amazon ↔ Flipkart) with `PRODUCT_DELAY_SECONDS = 8` between requests.
+  - **Per-domain circuit breaker**: when a domain returns `429`, `403`, or a CAPTCHA, remaining products on that domain are skipped for the rest of that run and recorded as `skipped: ...`.
+  - **Consolidated block alerts**: sends at most one `SITE PAUSED: <domain>` summary per site per day instead of spamming per product.
+- **Raw HTML snapshots**: when a price rule triggers (`target`, `discount`, or `lowest`), the exact HTML is saved locally under `raw_html/<product_name>_<timestamp>_<rules>.html` (git-ignored) so unusual drops can be audited later.
+- Cloud runners use shared datacenter IPs, so Amazon and Flipkart block or rate-limit them more often than a home IP. Running via `run_local.py` avoids most `429` throttling on Flipkart, though Amazon can still intermittently show a CAPTCHA to plain HTTP requests.
+- Local runs are requests-only by default. To try the browser fallback locally for transient network errors, `pip install playwright`, run `python -m playwright install chromium`, and set `PLAYWRIGHT_FALLBACK=1`.
+- If a store changes its HTML, update selectors in `scrapers.py` and add a regression test in `tests/test_scrapers.py`.
 
-## Optional Windows scheduled tasks
+## Local auto-sync mode (recommended for fewer blocks)
 
-These local tasks were used before the cloud setup and can be enabled as a fallback:
+`run_local.py` wraps local checks so your hosted GitHub Pages dashboard stays automatically updated from your PC:
 
-| Task | Schedule | Command |
-|---|---|---|
-| `PriceTracker` | Daily 12:00 and 21:30 | `.venv\Scripts\pythonw.exe main.py` |
-| `PriceTrackerWeeklyReport` | Sunday 13:00 | `.venv\Scripts\pythonw.exe predictions.py --send` |
-| `PriceTrackerWeb` | At logon (+10 s delay) | `.venv\Scripts\pythonw.exe web.py --no-browser` |
+1. Runs `git pull` (`--ff-only`, falling back to `--rebase --autostash` with safe abort on conflict) to pick up products added/deleted on the website.
+2. Copies `state/prices.db` and `state/tracker.log` into place so history stays unified.
+3. Runs `main.py` and `export_state.py state/state.json`.
+4. Copies the DB/log back to `state/` and commits + pushes only `state/prices.db`, `state/tracker.log`, `state/state.json`, and `products.csv`.
 
-Enable/disable with `Enable-ScheduledTask` / `Disable-ScheduledTask` in PowerShell. Running both local and cloud checks at the same time is not recommended: each keeps its own database, so price history and alert de-duplication would diverge.
+Quick ON/OFF toggles at the top of `run_local.py`:
+
+```python
+LOCAL_TRACKER_ENABLED = True   # Set False to skip running completely
+AUTO_SYNC_GITHUB = True        # Set False to run locally without git pull/push
+```
+
+Test locally without syncing to GitHub:
+
+```powershell
+.\.venv\Scripts\python.exe run_local.py --no-sync
+```
+
+### Windows scheduled tasks
+
+| Task | Schedule | Command | Status |
+|---|---|---|---|
+| `PriceTrackerLocal` | Daily 1:00 PM and 9:00 PM *(strict — skips if PC is off/asleep)* | `.venv\Scripts\pythonw.exe run_local.py` | Active |
+| `PriceTracker` | Daily 12:00 and 21:30 | `.venv\Scripts\pythonw.exe main.py` | Disabled (legacy, no GitHub sync) |
+| `PriceTrackerWeeklyReport` | Sunday 13:00 | `.venv\Scripts\pythonw.exe predictions.py --send` | Disabled (runs in cloud) |
+| `PriceTrackerWeb` | At logon (+10 s delay) | `.venv\Scripts\pythonw.exe web.py --no-browser` | Disabled |
+
+Enable/disable in PowerShell:
+
+```powershell
+Disable-ScheduledTask -TaskName "PriceTrackerLocal"   # Turn OFF
+Enable-ScheduledTask  -TaskName "PriceTrackerLocal"   # Turn ON
+Start-ScheduledTask   -TaskName "PriceTrackerLocal"   # Run once now
+```
+
+`PriceTrackerLocal` runs silently with `pythonw.exe` and `CREATE_NO_WINDOW` (no flashing terminal windows) and uses a lock file in `%TEMP%` to prevent overlapping runs. Sync status is logged to `local_sync.log`.
+
+## Unit tests
+
+Run the full unit test suite (no network requests; uses temp directories and SQLite DBs):
+
+```powershell
+.\.venv\Scripts\python.exe tests\test_all.py
+```
+
+Or using standard `unittest` discovery:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+`tests\test_all.py` prints a pass/fail summary box (`Total`, `Passed`, `Failed`, `Errors`, `Skipped`). Coverage lives in `tests/test_scrapers.py`, `test_database.py`, `test_rules.py`, `test_main.py`, `test_notify.py`, `test_predictions.py`, and `test_run_local.py`.
 
 ## Security
 
