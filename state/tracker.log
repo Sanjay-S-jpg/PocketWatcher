@@ -167,3 +167,15 @@
 2026-12-26 13:01:02 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-26T13:01:02+05:30 price=253.00
 2026-12-26 13:01:11 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-26T13:01:11+05:30 price=889.00
 2026-12-26 13:01:12 INFO [amazon.in] domain block summary sent: Blocked by CAPTCHA / robot check (2 products)
+2026-12-26 21:00:15 INFO [skullcandy-method-360-anc] checked_at=2026-12-26T21:00:15+05:30 price=11999.00
+2026-12-26 21:00:25 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-26T21:00:25+05:30 price=FAILED (fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG)
+2026-12-26 21:00:25 WARNING [flipkart.com] circuit breaker tripped: Rate limited by site (HTTP 429) (skipping remaining items)
+2026-12-26 21:00:35 INFO [amazon-b0d2mw6l54] checked_at=2026-12-26T21:00:35+05:30 price=FAILED (price not found (page title: 'Nothing Ear (a) 2024 | ChatGPT Compatible | Hi-Res Audio | LDAC Bluetooth Headse'))
+2026-12-26 21:00:38 INFO [amazon-b0d2mw6l54] alert sent with graph: broken
+2026-12-26 21:00:38 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-26T21:00:38+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
+2026-12-26 21:00:48 INFO [amazon-b0f48nmfrm] checked_at=2026-12-26T21:00:48+05:30 price=699.00
+2026-12-26 21:00:48 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
+2026-12-26 21:00:48 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
+2026-12-26 21:00:48 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
+2026-12-26 21:00:48 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
+2026-12-26 21:00:50 INFO [flipkart.com] domain block summary sent: Rate limited by site (HTTP 429) (6 products)

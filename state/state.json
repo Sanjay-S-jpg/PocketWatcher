@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T13:11:42+05:30",
+  "generated_at": "2026-12-26T21:00:51+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -12,8 +12,8 @@
       "change_pct": 0.0,
       "lowest": 11999.0,
       "usual": 11999.0,
-      "readings": 21,
-      "last_checked": "2026-12-26T13:00:10+05:30",
+      "readings": 22,
+      "last_checked": "2026-12-26T21:00:15+05:30",
       "last_ok": true,
       "last_price": 11999.0,
       "last_error": null
@@ -30,10 +30,10 @@
       "lowest": 1219.0,
       "usual": 1489.0,
       "readings": 19,
-      "last_checked": "2026-12-26T13:00:19+05:30",
-      "last_ok": true,
-      "last_price": 1559.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:25+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG"
     },
     {
       "product_id": "flipkart-perg7zvfzqdkuzh8",
@@ -47,10 +47,10 @@
       "lowest": 292.0,
       "usual": 292.0,
       "readings": 10,
-      "last_checked": "2026-12-26T13:00:36+05:30",
-      "last_ok": true,
-      "last_price": 292.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:38+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run"
     },
     {
       "product_id": "flipkart-acchh6bpkjrzkg9n",
@@ -64,10 +64,10 @@
       "lowest": 1499.0,
       "usual": 1499.0,
       "readings": 10,
-      "last_checked": "2026-12-26T13:00:45+05:30",
-      "last_ok": true,
-      "last_price": 1499.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:48+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run"
     },
     {
       "product_id": "flipkart-acchgfh44uaq6ryd",
@@ -81,10 +81,10 @@
       "lowest": 1099.0,
       "usual": 1099.0,
       "readings": 10,
-      "last_checked": "2026-12-26T13:00:54+05:30",
-      "last_ok": true,
-      "last_price": 1099.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:48+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run"
     },
     {
       "product_id": "flipkart-sglhede9cerrf7nt",
@@ -98,10 +98,10 @@
       "lowest": 253.0,
       "usual": 253.0,
       "readings": 10,
-      "last_checked": "2026-12-26T13:01:02+05:30",
-      "last_ok": true,
-      "last_price": 253.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:48+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run"
     },
     {
       "product_id": "flipkart-watfuqewbyfz7gfj",
@@ -115,10 +115,10 @@
       "lowest": 849.0,
       "usual": 889.0,
       "readings": 10,
-      "last_checked": "2026-12-26T13:01:11+05:30",
-      "last_ok": true,
-      "last_price": 889.0,
-      "last_error": null
+      "last_checked": "2026-12-26T21:00:48+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run"
     },
     {
       "product_id": "amazon-b0d2mw6l54",
@@ -132,10 +132,10 @@
       "lowest": 6999.0,
       "usual": 6999.0,
       "readings": 3,
-      "last_checked": "2026-12-26T13:00:27+05:30",
+      "last_checked": "2026-12-26T21:00:35+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "blocked by site (captcha/robot check)"
+      "last_error": "price not found (page title: 'Nothing Ear (a) 2024 | ChatGPT Compatible | Hi-Res Audio | LDAC Bluetooth Headse')"
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -148,11 +148,11 @@
       "change_pct": 0.0,
       "lowest": 699.0,
       "usual": 699.0,
-      "readings": 6,
-      "last_checked": "2026-12-26T13:00:36+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
+      "readings": 7,
+      "last_checked": "2026-12-26T21:00:48+05:30",
+      "last_ok": true,
+      "last_price": 699.0,
+      "last_error": null
     }
   ]
 }
