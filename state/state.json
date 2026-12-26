@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T02:15:22+05:30",
+  "generated_at": "2026-12-26T13:01:14+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -12,8 +12,8 @@
       "change_pct": 0.0,
       "lowest": 11999.0,
       "usual": 11999.0,
-      "readings": 20,
-      "last_checked": "2026-12-26T02:12:47+05:30",
+      "readings": 21,
+      "last_checked": "2026-12-26T13:00:10+05:30",
       "last_ok": true,
       "last_price": 11999.0,
       "last_error": null
@@ -29,11 +29,11 @@
       "change_pct": 0.0,
       "lowest": 1219.0,
       "usual": 1489.0,
-      "readings": 18,
-      "last_checked": "2026-12-26T02:13:05+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-silver-dial-analog-watch-women/p/itm15773e299a210?pid=WATGFSRQZYYNGGZG; browser fallback failed: HTTP 429"
+      "readings": 19,
+      "last_checked": "2026-12-26T13:00:19+05:30",
+      "last_ok": true,
+      "last_price": 1559.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-perg7zvfzqdkuzh8",
@@ -46,11 +46,11 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 9,
-      "last_checked": "2026-12-26T02:13:23+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/plum-bodylovin-orchid-you-not-long-lasting-floral-fragrance-luxury-perfume-eau-de-parfum-15-ml/p/itmb035a9ae8476c?pid=PERG7ZVFZQDKUZH8; browser fallback failed: HTTP 429"
+      "readings": 10,
+      "last_checked": "2026-12-26T13:00:36+05:30",
+      "last_ok": true,
+      "last_price": 292.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-acchh6bpkjrzkg9n",
@@ -63,11 +63,11 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 9,
-      "last_checked": "2026-12-26T02:13:41+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/spinbot-rage-mk87-80-led-backlit-26-anti-ghosting-key-red-linear-switches-mechanical-wired-usb-tenkeyless-gaming-keyboard-compatible-desktop-laptop-mac-tablet-compact-layout-12-inch-smartphone-slot-26-key-anti-ghosting-backlit-led-illumination/p/itme970fe9e2b8a4?pid=ACCHH6BPKJRZKG9N; browser fallback failed: HTTP 429"
+      "readings": 10,
+      "last_checked": "2026-12-26T13:00:45+05:30",
+      "last_ok": true,
+      "last_price": 1499.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-acchgfh44uaq6ryd",
@@ -80,11 +80,11 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 9,
-      "last_checked": "2026-12-26T02:13:59+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/portronics-bubble-3-0-wireless-bluetooth-rechargeable-keyboard-dual-height-adjustment-bluetooth-standard-laptop-keyboard-compatible-laptop-desktop-3x-2-4ghz-connectivity-type-c-battery-dual-stand-integrated-numpad-multimedia-keys-microsoft-copilot-integration/p/itm379ac52153c8b?pid=ACCHGFH44UAQ6RYD; browser fallback failed: HTTP 429"
+      "readings": 10,
+      "last_checked": "2026-12-26T13:00:54+05:30",
+      "last_ok": true,
+      "last_price": 1099.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-sglhede9cerrf7nt",
@@ -97,11 +97,11 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 9,
-      "last_checked": "2026-12-26T02:14:17+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/legend-eyewear-spectacle-sunglasses/p/itm0e38849ce9e46?pid=SGLHEDE9CERRF7NT; browser fallback failed: HTTP 429"
+      "readings": 10,
+      "last_checked": "2026-12-26T13:01:02+05:30",
+      "last_ok": true,
+      "last_price": 253.0,
+      "last_error": null
     },
     {
       "product_id": "flipkart-watfuqewbyfz7gfj",
@@ -114,11 +114,11 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 9,
-      "last_checked": "2026-12-26T02:14:36+05:30",
-      "last_ok": false,
-      "last_price": null,
-      "last_error": "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/timex-tw0tg7304-blue-dial-stainless-steel-analog-watch-men/p/itmb0ba83cea93fa?pid=WATFUQEWBYFZ7GFJ; browser fallback failed: HTTP 429"
+      "readings": 10,
+      "last_checked": "2026-12-26T13:01:11+05:30",
+      "last_ok": true,
+      "last_price": 889.0,
+      "last_error": null
     },
     {
       "product_id": "amazon-b0d2mw6l54",
@@ -132,10 +132,10 @@
       "lowest": 1764.0,
       "usual": 4381.5,
       "readings": 6,
-      "last_checked": "2026-12-26T02:14:58+05:30",
-      "last_ok": true,
-      "last_price": 1764.0,
-      "last_error": null
+      "last_checked": "2026-12-26T13:00:27+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check)"
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -149,10 +149,10 @@
       "lowest": 699.0,
       "usual": 699.0,
       "readings": 6,
-      "last_checked": "2026-12-26T02:15:21+05:30",
-      "last_ok": true,
-      "last_price": 699.0,
-      "last_error": null
+      "last_checked": "2026-12-26T13:00:36+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
     }
   ]
 }
