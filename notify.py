@@ -130,6 +130,28 @@ def build_block_message(name, checked_at, error_reason, last_known_price=None):
     return "\n".join(lines)
 
 
+def build_domain_block_message(domain, checked_at, error_reason, affected_names):
+    count = len(affected_names)
+    shown = affected_names[:5]
+    lines = [
+        f"SITE PAUSED: {domain}",
+        "",
+        f"Checked at: {checked_at}",
+        f"Reason: {error_reason}",
+        f"Products affected: {count}",
+        "",
+        "Skipped remaining products on this site for this run to avoid hammering it:",
+    ]
+    for item in shown:
+        short = item if len(item) <= 55 else item[:52] + "..."
+        lines.append(f"- {short}")
+    if count > len(shown):
+        lines.append(f"- ...and {count - len(shown)} more")
+    lines.append("")
+    lines.append("Will retry on the next scheduled run. (Max 1 alert per site per day.)")
+    return "\n".join(lines)
+
+
 def draw_chart(name, history, target_price, output_path=None):
     valid = [row for row in history if row["ok"] and row["price"] is not None]
     if not valid:

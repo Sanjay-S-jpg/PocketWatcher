@@ -3,7 +3,9 @@ import logging
 import os
 import sys
 import time
+from collections import defaultdict, deque
 from pathlib import Path
+from urllib.parse import urlparse
 
 import database as db
 import notify
@@ -14,7 +16,7 @@ import scrapers
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_CSV = BASE_DIR / "products.csv"
 LOG_PATH = BASE_DIR / "tracker.log"
-PRODUCT_DELAY_SECONDS = 3
+PRODUCT_DELAY_SECONDS = 8
 log = logging.getLogger("price_tracker")
 
 
@@ -75,7 +77,42 @@ def _backfill_name(product, scraped_name):
                 writer.writerow({key: row.get(key) or "" for key in fieldnames})
 
 
-def _classify_block_error(error):
+def domain_key(url):
+    host = (urlparse((url or "").strip()).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host or "unknown"
+
+
+def interleave_by_domain(products):
+    """Round-robin products across domains to avoid back-to-back hits on one host."""
+    buckets = defaultdict(deque)
+    order = []
+    for product in products:
+        domain = domain_key(product.get("url"))
+        if domain not in buckets:
+            order.append(domain)
+        buckets[domain].append(product)
+
+    interleaved = []
+    while True:
+        added = False
+        for domain in order:
+            if buckets[domain]:
+                interleaved.append(buckets[domain].popleft())
+                added = True
+        if not added:
+            break
+    return interleaved
+
+
+def _classify_block_error(error, blocked_code=None):
+    if blocked_code == "captcha":
+        return "captcha", "Blocked by CAPTCHA / robot check"
+    if blocked_code == "blocked_429":
+        return "blocked_429", "Rate limited by site (HTTP 429)"
+    if blocked_code == "blocked_403":
+        return "blocked_403", "Access forbidden by site (HTTP 403)"
     text = (error or "").lower()
     if any(word in text for word in ("captcha", "robot check", "blocked by site")):
         return "captcha", "Blocked by CAPTCHA / robot check"
@@ -86,13 +123,9 @@ def _classify_block_error(error):
     return None, None
 
 
-def process_product(product, session):
+def _finalize_product(product, ok, price, error, scraped_name=None, block_info=None, notify_on_block=True):
     product_id = product["product_id"]
-    result = scrapers.scrape(product["url"], session=session)
-    _backfill_name(product, result.get("name"))
-    ok = bool(result["ok"])
-    price = result["price"] if ok else None
-    error = None if ok else (result.get("error") or "unknown error")
+    _backfill_name(product, scraped_name)
     checked_at = db.save_price(product_id, price, ok=ok, error=error)
 
     status = f"{price:.2f}" if ok else f"FAILED ({error})"
@@ -100,12 +133,13 @@ def process_product(product, session):
 
     history = db.get_prices(product_id)
     summary = rules.summarize(history)
-    name = product["name"] or result["name"] or product_id
+    name = product["name"] or scraped_name or product_id
     alerts_sent = []
+    today = checked_at[:10]
 
-    if not ok:
-        block_rule, block_reason = _classify_block_error(error)
-        if block_rule:
+    if not ok and notify_on_block and block_info:
+        block_rule, block_reason = block_info
+        if not db.alert_already_sent(product_id, block_rule, today):
             msg = notify.build_block_message(
                 name,
                 checked_at,
@@ -121,7 +155,6 @@ def process_product(product, session):
                 log.error("[%s] failed to send block notification: %s", product_id, notify_exc)
 
     triggered = rules.evaluate(history, product["target_price"])
-    today = checked_at[:10]
     new_rules = [
         item for item in triggered if not db.alert_already_sent(product_id, item["rule"], today)
     ]
@@ -129,9 +162,11 @@ def process_product(product, session):
         return {
             "ok": ok,
             "price": price,
-            "name": result.get("name"),
+            "name": scraped_name,
             "error": error,
             "alerts": alerts_sent,
+            "blocked": block_info,
+            "checked_at": checked_at,
         }
 
     caption = notify.build_caption(
@@ -160,10 +195,45 @@ def process_product(product, session):
     return {
         "ok": ok,
         "price": price,
-        "name": result.get("name"),
+        "name": scraped_name,
         "error": error,
         "alerts": alerts_sent + [i["rule"] for i in new_rules],
+        "blocked": block_info,
+        "checked_at": checked_at,
     }
+
+
+def process_product(product, session, notify_on_block=True):
+    result = scrapers.scrape(product["url"], session=session)
+    ok = bool(result["ok"])
+    price = result["price"] if ok else None
+    error = None if ok else (result.get("error") or "unknown error")
+    block_rule, block_reason = _classify_block_error(error, blocked_code=result.get("blocked"))
+    block_info = (block_rule, block_reason) if (not ok and block_rule) else None
+    return _finalize_product(
+        product,
+        ok=ok,
+        price=price,
+        error=error,
+        scraped_name=result.get("name"),
+        block_info=block_info,
+        notify_on_block=notify_on_block,
+    )
+
+
+def _send_domain_block_summary(domain, block_rule, block_reason, checked_at, affected_names):
+    today = checked_at[:10]
+    scope_id = f"domain:{domain}"
+    if db.alert_already_sent(scope_id, block_rule, today):
+        log.info("[%s] domain block alert already sent today (%s) - skipping", domain, block_rule)
+        return
+    msg = notify.build_domain_block_message(domain, checked_at, block_reason, affected_names)
+    try:
+        notify.send_message(msg)
+        db.record_alert(scope_id, block_rule, 0.0, checked_at)
+        log.info("[%s] domain block summary sent: %s (%d products)", domain, block_reason, len(affected_names))
+    except Exception as notify_exc:
+        log.error("[%s] failed to send domain block summary: %s", domain, notify_exc)
 
 
 def main():
@@ -174,16 +244,61 @@ def main():
         log.warning("No products found in products.csv")
         return 0
 
+    ordered = interleave_by_domain(products)
+    blocked_domains = {}
     errors = 0
+    made_request = False
     session = scrapers.make_session()
-    for index, product in enumerate(products):
-        if index > 0 and PRODUCT_DELAY_SECONDS > 0:
+
+    for product in ordered:
+        domain = domain_key(product["url"])
+        name = product["name"] or product["product_id"]
+
+        if domain in blocked_domains:
+            entry = blocked_domains[domain]
+            entry["names"].append(name)
+            try:
+                _finalize_product(
+                    product,
+                    ok=False,
+                    price=None,
+                    error=f"skipped: {entry['reason']} on {domain} earlier in this run",
+                    block_info=(entry["rule"], entry["reason"]),
+                    notify_on_block=False,
+                )
+            except Exception as exc:
+                errors += 1
+                log.error("[%s] ERROR: %s", product["product_id"], exc)
+            continue
+
+        if made_request and PRODUCT_DELAY_SECONDS > 0:
             time.sleep(PRODUCT_DELAY_SECONDS)
+        made_request = True
+
         try:
-            process_product(product, session)
+            outcome = process_product(product, session, notify_on_block=False)
+            if outcome.get("blocked"):
+                block_rule, block_reason = outcome["blocked"]
+                blocked_domains[domain] = {
+                    "rule": block_rule,
+                    "reason": block_reason,
+                    "checked_at": outcome["checked_at"],
+                    "names": [product["name"] or outcome.get("name") or product["product_id"]],
+                }
+                log.warning("[%s] circuit breaker tripped: %s (skipping remaining items)", domain, block_reason)
         except Exception as exc:
             errors += 1
             log.error("[%s] ERROR: %s", product["product_id"], exc)
+
+    for domain, entry in blocked_domains.items():
+        _send_domain_block_summary(
+            domain,
+            entry["rule"],
+            entry["reason"],
+            entry["checked_at"],
+            entry["names"],
+        )
+
     return 1 if errors else 0
 
 

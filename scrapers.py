@@ -2,6 +2,8 @@ import json
 import os
 import re
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 import requests
@@ -28,7 +30,8 @@ BLOCK_MARKERS = (
     "errors/validatecaptcha",
 )
 
-RETRY_STATUSES = {429, 500, 502, 503, 504}
+RETRY_STATUSES = {500, 502, 503, 504}
+NO_FALLBACK_STATUSES = {403, 429, 503}
 RETRY_DELAYS = (4, 10)
 MAX_RETRY_AFTER = 30
 BROWSER_RETRY_DELAY = 6
@@ -60,16 +63,27 @@ def clean_url(url):
 
 
 def _retry_after_seconds(response, default_delay):
+    """Parse Retry-After (seconds or HTTP-date). Returns (delay, exceeded_cap)."""
     if response is None:
-        return default_delay
+        return default_delay, False
     raw = (response.headers.get("Retry-After") or "").strip()
     if not raw:
-        return default_delay
+        return default_delay, False
+    delay = None
     try:
         delay = float(raw)
     except ValueError:
-        return default_delay
-    return max(0.0, min(delay, MAX_RETRY_AFTER))
+        try:
+            dt = parsedate_to_datetime(raw)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            delay = (dt - datetime.now(timezone.utc)).total_seconds()
+        except (TypeError, ValueError):
+            return default_delay, False
+    delay = max(0.0, delay)
+    if delay > MAX_RETRY_AFTER:
+        return delay, True
+    return delay, False
 
 
 def _is_blocked(html):
@@ -98,10 +112,7 @@ def fetch_html_playwright(url):
         raise RuntimeError(f"playwright not installed ({exc})") from exc
 
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled"],
-        )
+        browser = pw.chromium.launch(headless=True)
         try:
             context = browser.new_context(
                 user_agent=HEADERS["User-Agent"],
@@ -284,11 +295,13 @@ def parse_generic(soup):
 
 
 def scrape(url, session=None):
-    result = {"ok": False, "name": None, "price": None, "error": None}
+    result = {"ok": False, "name": None, "price": None, "error": None, "blocked": None}
     fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
     fetch_url = clean_url(url)
 
     html = None
+    allow_browser_fallback = True
+    rate_limit_retried = False
     for attempt in range(len(RETRY_DELAYS) + 1):
         last_attempt = attempt == len(RETRY_DELAYS)
         try:
@@ -297,21 +310,42 @@ def scrape(url, session=None):
             resp = getattr(exc, "response", None)
             status = getattr(resp, "status_code", None)
             result["error"] = f"fetch failed: {exc}"
+            if status in NO_FALLBACK_STATUSES:
+                allow_browser_fallback = False
+            if status == 429:
+                result["blocked"] = "blocked_429"
+                # Only retry HTTP 429 once if the server explicitly gave a short Retry-After.
+                has_retry_after = bool(resp is not None and (resp.headers.get("Retry-After") or "").strip())
+                if has_retry_after and not rate_limit_retried and not last_attempt:
+                    delay, too_long = _retry_after_seconds(resp, RETRY_DELAYS[attempt])
+                    if not too_long:
+                        rate_limit_retried = True
+                        time.sleep(delay)
+                        continue
+                break
+            if status == 403:
+                result["blocked"] = "blocked_403"
+                break
             if status is not None and status not in RETRY_STATUSES:
                 return result
             if not last_attempt:
-                time.sleep(_retry_after_seconds(resp, RETRY_DELAYS[attempt]))
+                delay, too_long = _retry_after_seconds(resp, RETRY_DELAYS[attempt])
+                if too_long:
+                    break
+                time.sleep(delay)
                 continue
             break
         if _is_blocked(candidate):
             result["error"] = "blocked by site (captcha/robot check)"
+            result["blocked"] = "captcha"
+            allow_browser_fallback = False
             break
         html = candidate
         result["error"] = None
         break
 
     if html is None:
-        if not fallback:
+        if not fallback or not allow_browser_fallback:
             return result
         previous = result["error"] or "fetch failed"
         browser_error = None
@@ -321,13 +355,20 @@ def scrape(url, session=None):
             except Exception as exc:
                 browser_error = exc
                 err_text = str(exc)
-                if "not installed" in err_text or "HTTP 403" in err_text or "HTTP 429" in err_text:
+                if "HTTP 429" in err_text:
+                    result["blocked"] = "blocked_429"
+                    break
+                if "HTTP 403" in err_text:
+                    result["blocked"] = "blocked_403"
+                    break
+                if "not installed" in err_text or "HTTP 503" in err_text:
                     break
             else:
                 if not _is_blocked(candidate):
                     html = candidate
                     break
                 browser_error = "blocked by site (captcha/robot check)"
+                result["blocked"] = "captcha"
                 break
             if attempt == 0:
                 time.sleep(BROWSER_RETRY_DELAY)
