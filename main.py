@@ -1,6 +1,7 @@
 import csv
 import logging
 import os
+import re
 import sys
 import time
 from collections import defaultdict, deque
@@ -16,6 +17,7 @@ import scrapers
 BASE_DIR = Path(__file__).resolve().parent
 PRODUCTS_CSV = BASE_DIR / "products.csv"
 LOG_PATH = BASE_DIR / "tracker.log"
+RAW_HTML_DIR = BASE_DIR / "raw_html"
 PRODUCT_DELAY_SECONDS = 8
 log = logging.getLogger("price_tracker")
 
@@ -123,7 +125,32 @@ def _classify_block_error(error, blocked_code=None):
     return None, None
 
 
-def _finalize_product(product, ok, price, error, scraped_name=None, block_info=None, notify_on_block=True):
+def _save_raw_html(name, html, checked_at, rules_triggered):
+    if not html:
+        return None
+    safe_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", name).strip(" ._")[:80] or "product"
+    stamp = checked_at[:19].replace(":", "").replace("T", "_")
+    rule_tag = "-".join(rules_triggered)
+    try:
+        RAW_HTML_DIR.mkdir(parents=True, exist_ok=True)
+        path = RAW_HTML_DIR / f"{safe_name}_{stamp}_{rule_tag}.html"
+        path.write_text(html, encoding="utf-8")
+        return path
+    except Exception as exc:
+        log.warning("Failed to save raw HTML snapshot for %s: %s", name, exc)
+        return None
+
+
+def _finalize_product(
+    product,
+    ok,
+    price,
+    error,
+    scraped_name=None,
+    block_info=None,
+    notify_on_block=True,
+    raw_html=None,
+):
     product_id = product["product_id"]
     _backfill_name(product, scraped_name)
     checked_at = db.save_price(product_id, price, ok=ok, error=error)
@@ -168,6 +195,12 @@ def _finalize_product(product, ok, price, error, scraped_name=None, block_info=N
             "blocked": block_info,
             "checked_at": checked_at,
         }
+
+    price_rules = [item["rule"] for item in new_rules if item["rule"] != "broken"]
+    if price_rules and raw_html:
+        saved_html = _save_raw_html(name, raw_html, checked_at, price_rules)
+        if saved_html:
+            log.info("[%s] saved raw HTML snapshot: %s", product_id, saved_html)
 
     caption = notify.build_caption(
         name,
@@ -218,6 +251,7 @@ def process_product(product, session, notify_on_block=True):
         scraped_name=result.get("name"),
         block_info=block_info,
         notify_on_block=notify_on_block,
+        raw_html=result.get("html"),
     )
 
 

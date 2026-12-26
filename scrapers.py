@@ -226,14 +226,35 @@ def parse_jsonld(soup):
     return name, price
 
 
+UNAVAILABLE_MARKERS = (
+    "currently unavailable",
+    "temporarily out of stock",
+    "we don't know when or if this item will be back in stock",
+)
+
+
+def is_amazon_unavailable(soup):
+    node = soup.select_one("#availability")
+    if node:
+        text = node.get_text(" ", strip=True).lower()
+        if any(marker in text for marker in UNAVAILABLE_MARKERS):
+            return True
+    out_of_stock = soup.select_one("#outOfStock")
+    if out_of_stock and out_of_stock.get_text(strip=True):
+        return True
+    return False
+
+
 def parse_amazon(soup):
     name = _first(soup, ["#productTitle"])
+    if is_amazon_unavailable(soup):
+        return name, None
     price_text = _first(
         soup,
         [
             "#corePrice_feature_div .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
             ".priceToPay .a-offscreen",
-            "span.a-price > span.a-offscreen",
             "#priceblock_ourprice",
             "#priceblock_dealprice",
         ],
@@ -295,7 +316,7 @@ def parse_generic(soup):
 
 
 def scrape(url, session=None):
-    result = {"ok": False, "name": None, "price": None, "error": None, "blocked": None}
+    result = {"ok": False, "name": None, "price": None, "error": None, "blocked": None, "html": None}
     fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
     fetch_url = clean_url(url)
 
@@ -388,7 +409,11 @@ def scrape(url, session=None):
 
     result["name"] = name
     result["price"] = price
+    result["html"] = html
     if price is None:
+        if "amazon." in host and is_amazon_unavailable(soup):
+            result["error"] = "product currently unavailable (out of stock)"
+            return result
         page_title = soup.title.get_text(strip=True) if soup.title else ""
         result["error"] = f"price not found (page title: {page_title[:80]!r})"
         return result

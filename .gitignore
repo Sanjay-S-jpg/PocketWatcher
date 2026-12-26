@@ -15,6 +15,7 @@ __pycache__/
 /tracker.log
 /local_sync.log
 /charts/
+/raw_html/
 *.png
 
 # Editors and OS files
