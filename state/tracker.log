@@ -179,3 +179,13 @@
 2026-12-26 21:00:48 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
 2026-12-26 21:00:48 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-26T21:00:48+05:30 price=FAILED (skipped: Rate limited by site (HTTP 429) on flipkart.com earlier in this run)
 2026-12-26 21:00:50 INFO [flipkart.com] domain block summary sent: Rate limited by site (HTTP 429) (6 products)
+2026-12-27 13:00:16 INFO [skullcandy-method-360-anc] checked_at=2026-12-27T13:00:16+05:30 price=11999.00
+2026-12-27 13:00:26 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-27T13:00:26+05:30 price=1559.00
+2026-12-27 13:00:36 INFO [amazon-b0d2mw6l54] checked_at=2026-12-27T13:00:36+05:30 price=FAILED (price not found (page title: 'Nothing Ear (a) 2024 | ChatGPT Compatible | Hi-Res Audio | LDAC Bluetooth Headse'))
+2026-12-27 13:00:38 INFO [amazon-b0d2mw6l54] alert sent with graph: broken
+2026-12-27 13:00:47 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-27T13:00:47+05:30 price=292.00
+2026-12-27 13:00:57 INFO [amazon-b0f48nmfrm] checked_at=2026-12-27T13:00:57+05:30 price=699.00
+2026-12-27 13:01:06 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-27T13:01:06+05:30 price=1499.00
+2026-12-27 13:01:15 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-27T13:01:15+05:30 price=1099.00
+2026-12-27 13:01:24 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-27T13:01:24+05:30 price=253.00
+2026-12-27 13:01:33 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-27T13:01:33+05:30 price=889.00
