@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T13:01:34+05:30",
+  "generated_at": "2026-12-28T11:20:25+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -13,10 +13,10 @@
       "lowest": 11999.0,
       "usual": 11999.0,
       "readings": 23,
-      "last_checked": "2026-12-27T13:00:16+05:30",
-      "last_ok": true,
-      "last_price": 11999.0,
-      "last_error": null
+      "last_checked": "2026-12-28T11:19:28+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "blocked by site (captcha/robot check)"
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -28,9 +28,9 @@
       "change_abs": 0.0,
       "change_pct": 0.0,
       "lowest": 1219.0,
-      "usual": 1524.0,
-      "readings": 20,
-      "last_checked": "2026-12-27T13:00:26+05:30",
+      "usual": 1559.0,
+      "readings": 21,
+      "last_checked": "2026-12-28T11:19:37+05:30",
       "last_ok": true,
       "last_price": 1559.0,
       "last_error": null
@@ -46,8 +46,8 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 11,
-      "last_checked": "2026-12-27T13:00:47+05:30",
+      "readings": 12,
+      "last_checked": "2026-12-28T11:19:47+05:30",
       "last_ok": true,
       "last_price": 292.0,
       "last_error": null
@@ -63,8 +63,8 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 11,
-      "last_checked": "2026-12-27T13:01:06+05:30",
+      "readings": 12,
+      "last_checked": "2026-12-28T11:19:56+05:30",
       "last_ok": true,
       "last_price": 1499.0,
       "last_error": null
@@ -80,8 +80,8 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 11,
-      "last_checked": "2026-12-27T13:01:15+05:30",
+      "readings": 12,
+      "last_checked": "2026-12-28T11:20:05+05:30",
       "last_ok": true,
       "last_price": 1099.0,
       "last_error": null
@@ -97,8 +97,8 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 11,
-      "last_checked": "2026-12-27T13:01:24+05:30",
+      "readings": 12,
+      "last_checked": "2026-12-28T11:20:14+05:30",
       "last_ok": true,
       "last_price": 253.0,
       "last_error": null
@@ -114,8 +114,8 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 11,
-      "last_checked": "2026-12-27T13:01:33+05:30",
+      "readings": 12,
+      "last_checked": "2026-12-28T11:20:23+05:30",
       "last_ok": true,
       "last_price": 889.0,
       "last_error": null
@@ -132,10 +132,10 @@
       "lowest": 6999.0,
       "usual": 6999.0,
       "readings": 3,
-      "last_checked": "2026-12-27T13:00:36+05:30",
+      "last_checked": "2026-12-28T11:19:37+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "price not found (page title: 'Nothing Ear (a) 2024 | ChatGPT Compatible | Hi-Res Audio | LDAC Bluetooth Headse')"
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -149,10 +149,10 @@
       "lowest": 699.0,
       "usual": 699.0,
       "readings": 8,
-      "last_checked": "2026-12-27T13:00:57+05:30",
-      "last_ok": true,
-      "last_price": 699.0,
-      "last_error": null
+      "last_checked": "2026-12-28T11:19:47+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
     }
   ]
 }
