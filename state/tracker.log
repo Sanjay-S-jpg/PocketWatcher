@@ -230,3 +230,18 @@
 2026-12-29 08:59:08 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-29T08:59:08+05:30 price=889.00
 2026-12-29 08:59:09 INFO [amazon.in] domain block summary sent: Blocked by CAPTCHA / robot check (3 products)
 2026-12-29 08:59:10 INFO [amzn.in] domain block summary sent: Blocked by CAPTCHA / robot check (1 products)
+2026-12-29 11:21:45 INFO [skullcandy-method-360-anc] checked_at=2026-12-29T11:21:45+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-29 11:21:45 WARNING [amazon.in] circuit breaker tripped: Blocked by CAPTCHA / robot check (skipping remaining items)
+2026-12-29 11:21:55 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-29T11:21:55+05:30 price=1559.00
+2026-12-29 11:22:03 INFO [0gnqmjz5-12b0f0] checked_at=2026-12-29T11:22:03+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-29 11:22:03 WARNING [amzn.in] circuit breaker tripped: Blocked by CAPTCHA / robot check (skipping remaining items)
+2026-12-29 11:22:27 INFO [us-jxiuuun-7e275b] checked_at=2026-12-29T11:22:27+05:30 price=FAILED (fetch failed: 529 Server Error: Server Error for url: https://dl.flipkart.com/s/Us!jxiuuuN)
+2026-12-29 11:22:27 INFO [amazon-b0d2mw6l54] checked_at=2026-12-29T11:22:27+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2026-12-29 11:22:36 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-29T11:22:36+05:30 price=292.00
+2026-12-29 11:22:36 INFO [amazon-b0f48nmfrm] checked_at=2026-12-29T11:22:36+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2026-12-29 11:22:45 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-29T11:22:45+05:30 price=1499.00
+2026-12-29 11:22:54 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-29T11:22:54+05:30 price=1099.00
+2026-12-29 11:23:03 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-29T11:23:03+05:30 price=253.00
+2026-12-29 11:23:12 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-29T11:23:12+05:30 price=889.00
+2026-12-29 11:23:12 INFO [amazon.in] domain block alert already sent today (captcha) - skipping
+2026-12-29 11:23:12 INFO [amzn.in] domain block alert already sent today (captcha) - skipping
