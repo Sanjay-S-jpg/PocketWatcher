@@ -467,5 +467,57 @@ class TestShortUrls(unittest.TestCase):
         self.assertEqual(calls, {"http": 1, "pw": 0})
 
 
+class TestFlipkartOutOfStock(unittest.TestCase):
+    def test_jsonld_out_of_stock_detected(self):
+        html = (
+            '<html><script type="application/ld+json">'
+            '{"@type": "Product", "name": "Casio F-91W", '
+            '"offers": {"price": 1292, "availability": "https://schema.org/OutOfStock"}}'
+            '</script><div class="Nx9bqj">₹1,292</div></html>'
+        )
+        soup = BeautifulSoup(html, "lxml")
+        self.assertTrue(scrapers.is_flipkart_unavailable(soup))
+        self.assertEqual(scrapers.parse_flipkart(soup), ("Casio F-91W", None))
+
+        with patch.object(scrapers, "fetch_html", lambda u, session=None: html):
+            res = scrapers.scrape("https://www.flipkart.com/casio-f91w/p/itm0dbd35985f508")
+        self.assertFalse(res["ok"])
+        self.assertIsNone(res["price"])
+        self.assertEqual(res["name"], "Casio F-91W")
+        self.assertEqual(res["error"], "product currently unavailable (out of stock)")
+
+    def test_jsonld_in_stock_and_mixed_offers_remain_available(self):
+        in_stock = BeautifulSoup(
+            '<script type="application/ld+json">'
+            '{"@type": "Product", "name": "Watch", '
+            '"offers": {"price": 889, "availability": "https://schema.org/InStock"}}'
+            '</script>',
+            "lxml",
+        )
+        self.assertFalse(scrapers.is_flipkart_unavailable(in_stock))
+        self.assertEqual(scrapers.parse_flipkart(in_stock), ("Watch", 889.0))
+
+        mixed = BeautifulSoup(
+            '<script type="application/ld+json">'
+            '{"@type": "Product", "name": "Watch", "offers": ['
+            '{"price": 889, "availability": "https://schema.org/OutOfStock"},'
+            '{"price": 999, "availability": "https://schema.org/InStock"}]}'
+            '</script>',
+            "lxml",
+        )
+        self.assertFalse(scrapers.is_flipkart_unavailable(mixed))
+
+    def test_missing_availability_or_swatch_text_not_flagged(self):
+        soup = BeautifulSoup(
+            '<html><div class="swatch">Out of stock</div>'
+            '<script type="application/ld+json">'
+            '{"@type": "Product", "name": "Watch", "offers": {"price": 889}}'
+            '</script></html>',
+            "lxml",
+        )
+        self.assertFalse(scrapers.is_flipkart_unavailable(soup))
+        self.assertEqual(scrapers.parse_flipkart(soup), ("Watch", 889.0))
+
+
 if __name__ == "__main__":
     unittest.main()

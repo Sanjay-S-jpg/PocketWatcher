@@ -609,8 +609,11 @@
       }
     }
 
+    const outOfStock = product.in_stock === false || /out of stock|currently unavailable/i.test(String(product.last_error || ""));
     const warn = product.last_ok === false
-      ? '<div class="warn-strip">Last check failed - the price could not be read.</div>'
+      ? outOfStock
+        ? '<div class="warn-strip">Out of stock (checked ' + esc(fmtDate(product.last_checked)) + ')</div>'
+        : '<div class="warn-strip">Last check failed - the price could not be read.</div>'
       : "";
 
     const targetLine = product.target_price !== null && product.target_price !== undefined

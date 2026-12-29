@@ -137,6 +137,16 @@ def snapshot(product):
         "last_checked": last["checked_at"] if last else None,
         "last_ok": bool(last["ok"]) if last else None,
         "last_price": last["price"] if last else None,
+        "last_error": last.get("error") if last and not last["ok"] else None,
+        "in_stock": (
+            None
+            if last is None
+            else (
+                True
+                if last["ok"]
+                else (False if rules.is_out_of_stock_error(last.get("error")) else None)
+            )
+        ),
     }
 
 

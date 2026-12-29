@@ -14,6 +14,15 @@ def product_state(product):
     history = db.get_prices(product["product_id"])
     summary = rules.summarize(history)
     last = history[-1] if history else None
+    last_error = last.get("error") if last and not last["ok"] else None
+    if last is None:
+        in_stock = None
+    elif last["ok"]:
+        in_stock = True
+    elif rules.is_out_of_stock_error(last_error):
+        in_stock = False
+    else:
+        in_stock = None
     return {
         "product_id": product["product_id"],
         "name": product["name"] or product["product_id"],
@@ -29,7 +38,8 @@ def product_state(product):
         "last_checked": last["checked_at"] if last else None,
         "last_ok": bool(last["ok"]) if last else None,
         "last_price": last["price"] if last else None,
-        "last_error": last.get("error") if last and not last["ok"] else None,
+        "last_error": last_error,
+        "in_stock": in_stock,
     }
 
 

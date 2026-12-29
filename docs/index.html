@@ -307,6 +307,7 @@
     white-space: nowrap;
   }
   .chip.good { color: #86efac; background: rgba(52, 211, 153, .14); border-color: rgba(52, 211, 153, .34); }
+  .chip.warn { color: #fde68a; background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .34); }
   .meter { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden; }
   .meter span {
     display: block;
@@ -862,9 +863,18 @@
     }
   }
 
+  function isOutOfStock(product) {
+    if (product && product.in_stock === false) return true;
+    const text = String((product && product.last_error) || "").toLowerCase();
+    return text.includes("out of stock") || text.includes("currently unavailable");
+  }
+
   function describeError(raw) {
     if (!raw) return "the price could not be read.";
     const text = String(raw).toLowerCase();
+    if (text.includes("out of stock") || text.includes("currently unavailable")) {
+      return "currently out of stock.";
+    }
     if (text.includes("captcha") || text.includes("robot check") || text.includes("blocked by site")) {
       return "blocked by CAPTCHA / robot check.";
     }
@@ -906,8 +916,12 @@
       }
     }
 
+    const outOfStock = isOutOfStock(product);
+    const stockChip = outOfStock ? '<span class="chip warn">Out of stock</span>' : "";
     const warn = product.last_ok === false
-      ? '<div class="warn-strip">Last check failed (' + esc(fmtDate(product.last_checked)) + ') - ' + esc(describeError(product.last_error)) + '</div>'
+      ? outOfStock
+        ? '<div class="warn-strip">Out of stock (checked ' + esc(fmtDate(product.last_checked)) + ')</div>'
+        : '<div class="warn-strip">Last check failed (' + esc(fmtDate(product.last_checked)) + ') - ' + esc(describeError(product.last_error)) + '</div>'
       : "";
 
     const targetLine = product.target_price !== null && product.target_price !== undefined
@@ -917,7 +931,10 @@
     return `
       <article class="card" style="animation-delay:${Math.min(index, 12) * 40}ms">
         <div class="card-head">
-          <span class="store ${store.key}">${esc(store.label)}</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="store ${store.key}">${esc(store.label)}</span>
+            ${stockChip}
+          </div>
           <button class="icon-btn" data-action="delete" data-id="${esc(product.product_id)}" type="button" title="Remove product" aria-label="Remove product">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
           </button>

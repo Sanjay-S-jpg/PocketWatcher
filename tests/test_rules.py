@@ -84,6 +84,16 @@ class TestEvaluate(unittest.TestCase):
         ]
         self.assertEqual(rules.evaluate(history, 500.0), [])
 
+    def test_out_of_stock_does_not_trigger_broken_alert(self):
+        oos = "product currently unavailable (out of stock)"
+        history = [
+            {**make_row(2, None, ok=False), "error": oos},
+            {**make_row(1, None, ok=False), "error": oos},
+            {**make_row(0, None, ok=False), "error": oos},
+        ]
+        self.assertTrue(rules.is_out_of_stock_error(oos))
+        self.assertEqual(rules.evaluate(history, 500.0), [])
+
 
 if __name__ == "__main__":
     unittest.main()

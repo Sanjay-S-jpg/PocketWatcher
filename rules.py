@@ -15,6 +15,11 @@ def _valid(history):
     return [row for row in history if row["ok"] and row["price"] is not None]
 
 
+def is_out_of_stock_error(error):
+    text = (error or "").lower()
+    return "out of stock" in text or "currently unavailable" in text
+
+
 def _span_days(valid):
     if len(valid) < 2:
         return 0.0
@@ -65,6 +70,8 @@ def evaluate(history, target_price):
 
     last = history[-1]
     if not last["ok"] or last["price"] is None:
+        if is_out_of_stock_error(last.get("error")):
+            return []
         trailing = 0
         for row in reversed(history):
             if row["ok"]:

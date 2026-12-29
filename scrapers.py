@@ -308,6 +308,36 @@ UNAVAILABLE_MARKERS = (
     "we don't know when or if this item will be back in stock",
 )
 
+SCHEMA_UNAVAILABLE_TOKENS = (
+    "outofstock",
+    "soldout",
+    "discontinued",
+)
+
+
+def _offer_availabilities(offers):
+    found = []
+    if isinstance(offers, list):
+        for offer in offers:
+            found.extend(_offer_availabilities(offer))
+    elif isinstance(offers, dict):
+        avail = offers.get("availability")
+        if isinstance(avail, str) and avail.strip():
+            found.append(avail.strip().lower())
+        if "offers" in offers:
+            found.extend(_offer_availabilities(offers["offers"]))
+    return found
+
+
+def is_flipkart_unavailable(soup):
+    availabilities = []
+    for product in _jsonld_products(soup):
+        if "offers" in product:
+            availabilities.extend(_offer_availabilities(product["offers"]))
+    if not availabilities:
+        return False
+    return all(any(token in av for token in SCHEMA_UNAVAILABLE_TOKENS) for av in availabilities)
+
 
 def is_amazon_unavailable(soup):
     node = soup.select_one("#availability")
@@ -354,6 +384,11 @@ def parse_flipkart(soup):
             "h1",
         ],
     )
+    ld_name, ld_price = parse_jsonld(soup)
+    if not name:
+        name = ld_name
+    if is_flipkart_unavailable(soup):
+        return name, None
     price_text = _first(
         soup,
         [
@@ -364,11 +399,8 @@ def parse_flipkart(soup):
         ],
     )
     price = parse_price(price_text)
-    ld_name, ld_price = parse_jsonld(soup)
     if price is None:
         price = ld_price
-    if not name:
-        name = ld_name
     return name, price
 
 
@@ -520,7 +552,9 @@ def scrape(url, session=None):
     result["price"] = price
     result["html"] = html
     if price is None:
-        if "amazon." in host and is_amazon_unavailable(soup):
+        if ("amazon." in host and is_amazon_unavailable(soup)) or (
+            "flipkart." in host and is_flipkart_unavailable(soup)
+        ):
             result["error"] = "product currently unavailable (out of stock)"
             return result
         page_title = soup.title.get_text(strip=True) if soup.title else ""
