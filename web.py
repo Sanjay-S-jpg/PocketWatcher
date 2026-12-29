@@ -208,11 +208,17 @@ def api_add_product():
 
     if not product["name"] and check.get("name"):
         product["name"] = check["name"]
+    if check.get("resolved_url"):
+        product["url"] = check["resolved_url"]
+    if (check.get("name") and product["name"] == check["name"]) or check.get("resolved_url"):
         with CSV_LOCK:
             rows = _read_raw()
             for row in rows:
                 if (row.get("product_id") or "").strip() == product["product_id"]:
-                    row["name"] = product["name"]
+                    if product["name"] and not (row.get("name") or "").strip():
+                        row["name"] = product["name"]
+                    if check.get("resolved_url"):
+                        row["url"] = check["resolved_url"]
             _write_raw(rows)
 
     return jsonify({"product": snapshot(product), "check": check}), 201
@@ -238,11 +244,17 @@ def api_check_product(product_id):
     check = _run_check(product)
     if not product["name"] and check.get("name"):
         product["name"] = check["name"]
+    if check.get("resolved_url"):
+        product["url"] = check["resolved_url"]
+    if (check.get("name") and product["name"] == check["name"]) or check.get("resolved_url"):
         with CSV_LOCK:
             rows = _read_raw()
             for row in rows:
                 if (row.get("product_id") or "").strip() == product_id:
-                    row["name"] = product["name"]
+                    if product["name"] and not (row.get("name") or "").strip():
+                        row["name"] = product["name"]
+                    if check.get("resolved_url"):
+                        row["url"] = check["resolved_url"]
             _write_raw(rows)
     return jsonify({"check": check, "product": snapshot(product)})
 

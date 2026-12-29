@@ -1,7 +1,9 @@
+import json
 import os
 import tempfile
 import time
 import unittest
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -79,6 +81,86 @@ class TestRunLocal(unittest.TestCase):
         self.assertFalse(any(cmd[0] == "git" for cmd in cmds))
         self.assertTrue(str(cmds[0][1]).endswith("main.py"))
         self.assertTrue(str(cmds[1][1]).endswith("export_state.py"))
+
+    def test_last_scheduled_slot_and_missed_detection(self):
+        ist = timezone(timedelta(hours=5, minutes=30))
+        state_file = self.tmp_path / "state.json"
+
+        # Before 1 PM -> previous slot is yesterday 9 PM.
+        morning = datetime(2026, 12, 29, 10, 30, tzinfo=ist)
+        self.assertEqual(
+            run_local._last_scheduled_slot(morning),
+            datetime(2026, 12, 28, 21, 0, tzinfo=ist),
+        )
+        state_file.write_text(
+            json.dumps({"generated_at": "2026-12-28T21:01:10+05:30"}), encoding="utf-8"
+        )
+        missed, _, _ = run_local._is_slot_missed(morning, state_file)
+        self.assertFalse(missed)
+
+        # After 1 PM -> slot is today 1 PM -> missed if last check was yesterday 9 PM.
+        afternoon = datetime(2026, 12, 29, 15, 0, tzinfo=ist)
+        self.assertEqual(
+            run_local._last_scheduled_slot(afternoon),
+            datetime(2026, 12, 29, 13, 0, tzinfo=ist),
+        )
+        missed, _, _ = run_local._is_slot_missed(afternoon, state_file)
+        self.assertTrue(missed)
+
+        # After 9 PM -> slot is today 9 PM.
+        night = datetime(2026, 12, 29, 22, 15, tzinfo=ist)
+        self.assertEqual(
+            run_local._last_scheduled_slot(night),
+            datetime(2026, 12, 29, 21, 0, tzinfo=ist),
+        )
+
+    def test_if_missed_respects_boot_toggle(self):
+        called = []
+        with patch.object(run_local, "SYNC_LOG_PATH", self.log_path), patch.object(
+            run_local, "LOCAL_TRACKER_ENABLED", True
+        ), patch.object(run_local, "RUN_ON_BOOT_IF_MISSED", False), patch.object(
+            run_local, "_run", lambda *a, **kw: called.append(a)
+        ), patch("sys.argv", ["run_local.py", "--if-missed"]):
+            self.assertEqual(run_local.main(), 0)
+        self.assertEqual(called, [])
+
+    def test_if_missed_skips_when_already_checked_after_slot(self):
+        called = []
+        with patch.object(run_local, "SYNC_LOG_PATH", self.log_path), patch.object(
+            run_local, "LOCAL_TRACKER_ENABLED", True
+        ), patch.object(run_local, "RUN_ON_BOOT_IF_MISSED", True), patch.object(
+            run_local, "_is_slot_missed", lambda: (False, datetime.now().astimezone(), datetime.now().astimezone())
+        ), patch.object(run_local, "_run", lambda *a, **kw: called.append(a)), patch(
+            "sys.argv", ["run_local.py", "--if-missed"]
+        ):
+            self.assertEqual(run_local.main(), 0)
+        self.assertEqual(called, [])
+
+    def test_if_missed_skips_after_sync_if_remote_covered_slot(self):
+        cmds = []
+        checks = iter([
+            (True, datetime.now().astimezone(), None),
+            (False, datetime.now().astimezone(), datetime.now().astimezone()),
+        ])
+
+        def fake_run(cmd, timeout=180):
+            cmds.append(cmd)
+            if "rev-list" in cmd:
+                return FakeProc(0, stdout="0\n")
+            return FakeProc(0)
+
+        with patch.object(run_local, "SYNC_LOG_PATH", self.log_path), patch.object(
+            run_local, "LOCK_PATH", self.lock_path
+        ), patch.object(run_local, "LOCAL_TRACKER_ENABLED", True), patch.object(
+            run_local, "AUTO_SYNC_GITHUB", True
+        ), patch.object(run_local, "RUN_ON_BOOT_IF_MISSED", True), patch.object(
+            run_local, "_is_slot_missed", lambda: next(checks)
+        ), patch.object(run_local, "_run", fake_run), patch(
+            "sys.argv", ["run_local.py", "--if-missed"]
+        ):
+            self.assertEqual(run_local.main(), 0)
+
+        self.assertFalse(any("main.py" in str(part) for cmd in cmds for part in cmd))
 
 
 if __name__ == "__main__":

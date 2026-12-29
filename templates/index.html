@@ -532,9 +532,13 @@
 
   function storeOf(url) {
     try {
-      const host = new URL(url).hostname.replace(/^www\./, "");
-      if (host.includes("amazon.")) return { key: "amazon", label: "Amazon" };
-      if (host.includes("flipkart.")) return { key: "flipkart", label: "Flipkart" };
+      const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      if (host.includes("amazon.") || host === "amzn.in" || host === "amzn.to" || host === "amzn.eu" || host === "a.co") {
+        return { key: "amazon", label: "Amazon" };
+      }
+      if (host.includes("flipkart.") || host === "fkrt.it" || host === "fkrt.cc" || host === "fkrt.co") {
+        return { key: "flipkart", label: "Flipkart" };
+      }
       return { key: "other", label: host };
     } catch (error) {
       return { key: "other", label: "Store" };

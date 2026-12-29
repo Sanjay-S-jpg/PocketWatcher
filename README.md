@@ -35,7 +35,6 @@ ProdEstimator/
   products.csv          tracked products: product_id, name, url, target_price
   main.py               runs one full check cycle (interleaving, circuit breaker, HTML snapshots)
   run_local.py          local wrapper with ON/OFF toggles that auto-syncs state/ to GitHub
-  pull_nightly.py       nightly git-pull wrapper with AUTO_PULL_ENABLED toggle
   scrapers.py           fetches pages and extracts product name + price
   database.py           SQLite schema and helpers
   rules.py              alert rule evaluation and summary stats
@@ -212,6 +211,7 @@ Quick ON/OFF toggles at the top of `run_local.py`:
 ```python
 LOCAL_TRACKER_ENABLED = True   # Set False to skip running completely
 AUTO_SYNC_GITHUB = True        # Set False to run locally without git pull/push
+RUN_ON_BOOT_IF_MISSED = True   # Set False to skip catch-up runs after PC startup
 ```
 
 Test locally without syncing to GitHub:
@@ -225,7 +225,7 @@ Test locally without syncing to GitHub:
 | Task | Schedule | Command | Status |
 |---|---|---|---|
 | `PriceTrackerLocal` | Daily 1:00 PM and 9:00 PM *(strict — skips if PC is off/asleep)* | `.venv\Scripts\pythonw.exe run_local.py` | Active |
-| `PocketWatcherNightlyPull` | Daily 10:00 PM *(git pull only; toggle `AUTO_PULL_ENABLED` in `pull_nightly.py`)* | `.venv\Scripts\pythonw.exe pull_nightly.py` | Active |
+| `PriceTrackerCatchUp` | At logon (+60 s delay; runs only if 1 PM / 9 PM was missed & `RUN_ON_BOOT_IF_MISSED = True`) | `.venv\Scripts\pythonw.exe run_local.py --if-missed` | Active |
 | `PriceTracker` | Daily 12:00 and 21:30 | `.venv\Scripts\pythonw.exe main.py` | Disabled (legacy, no GitHub sync) |
 | `PriceTrackerWeeklyReport` | Sunday 13:00 | `.venv\Scripts\pythonw.exe predictions.py --send` | Disabled (runs in cloud) |
 | `PriceTrackerWeb` | At logon (+10 s delay) | `.venv\Scripts\pythonw.exe web.py --no-browser` | Disabled |
