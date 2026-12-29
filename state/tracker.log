@@ -212,3 +212,19 @@
 2026-12-28 21:00:59 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-28T21:00:59+05:30 price=253.00
 2026-12-28 21:01:08 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-28T21:01:08+05:30 price=889.00
 2026-12-28 21:01:08 INFO [amazon.in] domain block alert already sent today (captcha) - skipping
+2026-12-29 08:55:33 INFO [skullcandy-method-360-anc] checked_at=2026-12-29T08:55:33+05:30 price=11999.00
+2026-12-29 08:55:43 INFO [flipkart-watgfsrqzyynggzg] checked_at=2026-12-29T08:55:43+05:30 price=1559.00
+2026-12-29 08:55:56 INFO [0gnqmjz5-12b0f0] checked_at=2026-12-29T08:55:56+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-29 08:55:56 WARNING [amzn.in] circuit breaker tripped: Blocked by CAPTCHA / robot check (skipping remaining items)
+2026-12-29 08:56:04 INFO [amazon-b0d2mw6l54] checked_at=2026-12-29T08:56:04+05:30 price=FAILED (blocked by site (captcha/robot check))
+2026-12-29 08:56:06 INFO [amazon-b0d2mw6l54] alert sent with graph: broken
+2026-12-29 08:56:06 WARNING [amazon.in] circuit breaker tripped: Blocked by CAPTCHA / robot check (skipping remaining items)
+2026-12-29 08:56:15 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2026-12-29T08:56:15+05:30 price=292.00
+2026-12-29 08:56:15 INFO [amazon-b0f48nmfrm] checked_at=2026-12-29T08:56:15+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2026-12-29 08:56:17 INFO [amazon-b0f48nmfrm] alert sent with graph: broken
+2026-12-29 08:56:25 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2026-12-29T08:56:25+05:30 price=1499.00
+2026-12-29 08:56:34 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2026-12-29T08:56:34+05:30 price=1099.00
+2026-12-29 08:56:43 INFO [flipkart-sglhede9cerrf7nt] checked_at=2026-12-29T08:56:43+05:30 price=253.00
+2026-12-29 08:56:53 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2026-12-29T08:56:53+05:30 price=889.00
+2026-12-29 08:56:53 INFO [amzn.in] domain block summary sent: Blocked by CAPTCHA / robot check (1 products)
+2026-12-29 08:56:54 INFO [amazon.in] domain block summary sent: Blocked by CAPTCHA / robot check (2 products)
