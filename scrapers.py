@@ -4,7 +4,7 @@ import re
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qs, urlencode, urljoin, urlparse, urlunparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -31,12 +31,88 @@ BLOCK_MARKERS = (
 )
 
 RETRY_STATUSES = {500, 502, 503, 504}
-NO_FALLBACK_STATUSES = {403, 429, 503}
+NO_FALLBACK_STATUSES = {403, 429, 503, 529}
+REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 RETRY_DELAYS = (4, 10)
 MAX_RETRY_AFTER = 30
 BROWSER_RETRY_DELAY = 6
 
+SHORT_URL_HOSTS = {
+    "amzn.in": "amazon.in",
+    "amzn.to": "amazon.in",
+    "amzn.eu": "amazon.in",
+    "a.co": "amazon.in",
+    "dl.flipkart.com": "flipkart.com",
+    "fkrt.it": "flipkart.com",
+    "fkrt.cc": "flipkart.com",
+    "fkrt.co": "flipkart.com",
+}
+
 _AMAZON_ASIN_RE = re.compile(r"/(?:dp|gp/product|product)/([A-Z0-9]{10})", re.I)
+
+
+def is_short_url(url):
+    host = (urlparse((url or "").strip()).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return host in SHORT_URL_HOSTS
+
+
+def canonical_domain(url):
+    host = (urlparse((url or "").strip()).hostname or "").lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return SHORT_URL_HOSTS.get(host, host or "unknown")
+
+
+def _expand_short_url(url, session=None, max_hops=4):
+    """Resolve mobile share short links without downloading the full target page.
+
+    Returns (final_url, prefetched_html, error_info).
+    error_info is None or dict with keys {"error", "blocked"}.
+    """
+    current = (url or "").strip()
+    if not is_short_url(current):
+        return current, None, None
+
+    sess = session or requests.Session()
+    headers = HEADERS if not sess.headers.get("User-Agent") else None
+    for _ in range(max_hops):
+        try:
+            resp = sess.get(current, headers=headers, allow_redirects=False, timeout=20)
+        except requests.RequestException as exc:
+            return current, None, {"error": f"fetch failed: {exc}", "blocked": None}
+
+        if resp.status_code in REDIRECT_STATUSES:
+            location = (resp.headers.get("Location") or "").strip()
+            if not location:
+                return current, None, {"error": f"redirect {resp.status_code} missing Location", "blocked": None}
+            next_url = clean_url(urljoin(current, location))
+            current = next_url
+            if not is_short_url(current):
+                return current, None, None
+            continue
+
+        if resp.status_code >= 400:
+            blocked = None
+            if resp.status_code == 429:
+                blocked = "blocked_429"
+            elif resp.status_code == 403:
+                blocked = "blocked_403"
+            elif resp.status_code == 529:
+                blocked = "blocked_529"
+            return (
+                current,
+                None,
+                {
+                    "error": f"fetch failed: {resp.status_code} error for url: {current}",
+                    "blocked": blocked,
+                },
+            )
+
+        return clean_url(resp.url or current), resp.text, None
+
+    return current, None, None
 
 
 def clean_url(url):
@@ -316,14 +392,41 @@ def parse_generic(soup):
 
 
 def scrape(url, session=None):
-    result = {"ok": False, "name": None, "price": None, "error": None, "blocked": None, "html": None}
+    result = {
+        "ok": False,
+        "name": None,
+        "price": None,
+        "error": None,
+        "blocked": None,
+        "html": None,
+        "resolved_url": None,
+    }
     fallback = os.environ.get("PLAYWRIGHT_FALLBACK", "").lower() in ("1", "true", "yes")
-    fetch_url = clean_url(url)
-
+    effective_url = clean_url(url)
     html = None
     allow_browser_fallback = True
     rate_limit_retried = False
+
+    if is_short_url(effective_url):
+        resolved_url, prefetched_html, resolve_err = _expand_short_url(effective_url, session=session)
+        effective_url = clean_url(resolved_url)
+        if not is_short_url(effective_url) and effective_url != clean_url(url):
+            result["resolved_url"] = effective_url
+        if resolve_err is not None:
+            result["error"] = resolve_err["error"]
+            result["blocked"] = resolve_err["blocked"]
+            return result
+        if prefetched_html is not None:
+            if _is_blocked(prefetched_html):
+                result["error"] = "blocked by site (captcha/robot check)"
+                result["blocked"] = "captcha"
+                return result
+            html = prefetched_html
+
+    fetch_url = effective_url
     for attempt in range(len(RETRY_DELAYS) + 1):
+        if html is not None:
+            break
         last_attempt = attempt == len(RETRY_DELAYS)
         try:
             candidate = fetch_html(fetch_url, session=session)
@@ -346,6 +449,9 @@ def scrape(url, session=None):
                 break
             if status == 403:
                 result["blocked"] = "blocked_403"
+                break
+            if status == 529:
+                result["blocked"] = "blocked_529"
                 break
             if status is not None and status not in RETRY_STATUSES:
                 return result
@@ -382,6 +488,9 @@ def scrape(url, session=None):
                 if "HTTP 403" in err_text:
                     result["blocked"] = "blocked_403"
                     break
+                if "HTTP 529" in err_text:
+                    result["blocked"] = "blocked_529"
+                    break
                 if "not installed" in err_text or "HTTP 503" in err_text:
                     break
             else:
@@ -398,7 +507,7 @@ def scrape(url, session=None):
             return result
 
     soup = BeautifulSoup(html, "lxml")
-    host = (urlparse(url).hostname or "").lower()
+    host = (urlparse(effective_url).hostname or "").lower()
 
     if "amazon." in host:
         name, price = parse_amazon(soup)

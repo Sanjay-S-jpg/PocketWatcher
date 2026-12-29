@@ -79,7 +79,32 @@ def _backfill_name(product, scraped_name):
                 writer.writerow({key: row.get(key) or "" for key in fieldnames})
 
 
+def _backfill_url(product, resolved_url):
+    if not resolved_url or resolved_url == product.get("url"):
+        return
+    product["url"] = resolved_url
+    with open(PRODUCTS_CSV, newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        fieldnames = reader.fieldnames or ["product_id", "name", "url", "target_price"]
+        rows = list(reader)
+    changed = False
+    for row in rows:
+        if (row.get("product_id") or "").strip() == product["product_id"] and (row.get("url") or "").strip() != resolved_url:
+            row["url"] = resolved_url
+            changed = True
+    if changed:
+        with open(PRODUCTS_CSV, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({key: row.get(key) or "" for key in fieldnames})
+
+
 def domain_key(url):
+    return scrapers.canonical_domain(url)
+
+
+def _raw_host(url):
     host = (urlparse((url or "").strip()).hostname or "").lower()
     if host.startswith("www."):
         host = host[4:]
@@ -115,6 +140,8 @@ def _classify_block_error(error, blocked_code=None):
         return "blocked_429", "Rate limited by site (HTTP 429)"
     if blocked_code == "blocked_403":
         return "blocked_403", "Access forbidden by site (HTTP 403)"
+    if blocked_code == "blocked_529":
+        return "blocked_529", "Site overloaded / blocked short link (HTTP 529)"
     text = (error or "").lower()
     if any(word in text for word in ("captcha", "robot check", "blocked by site")):
         return "captcha", "Blocked by CAPTCHA / robot check"
@@ -122,6 +149,8 @@ def _classify_block_error(error, blocked_code=None):
         return "blocked_429", "Rate limited by site (HTTP 429)"
     if "403" in text:
         return "blocked_403", "Access forbidden by site (HTTP 403)"
+    if "529" in text:
+        return "blocked_529", "Site overloaded / blocked short link (HTTP 529)"
     return None, None
 
 
@@ -238,12 +267,15 @@ def _finalize_product(
 
 def process_product(product, session, notify_on_block=True):
     result = scrapers.scrape(product["url"], session=session)
+    resolved_url = result.get("resolved_url")
+    if resolved_url:
+        _backfill_url(product, resolved_url)
     ok = bool(result["ok"])
     price = result["price"] if ok else None
     error = None if ok else (result.get("error") or "unknown error")
     block_rule, block_reason = _classify_block_error(error, blocked_code=result.get("blocked"))
     block_info = (block_rule, block_reason) if (not ok and block_rule) else None
-    return _finalize_product(
+    outcome = _finalize_product(
         product,
         ok=ok,
         price=price,
@@ -253,6 +285,8 @@ def process_product(product, session, notify_on_block=True):
         notify_on_block=notify_on_block,
         raw_html=result.get("html"),
     )
+    outcome["resolved_url"] = resolved_url
+    return outcome
 
 
 def _send_domain_block_summary(domain, block_rule, block_reason, checked_at, affected_names):
@@ -313,13 +347,19 @@ def main():
             outcome = process_product(product, session, notify_on_block=False)
             if outcome.get("blocked"):
                 block_rule, block_reason = outcome["blocked"]
-                blocked_domains[domain] = {
+                # Avoid pausing the canonical store domain when a short-link redirector fails on its own.
+                circuit_domain = (
+                    _raw_host(product["url"])
+                    if scrapers.is_short_url(product["url"])
+                    else domain_key(product["url"])
+                )
+                blocked_domains[circuit_domain] = {
                     "rule": block_rule,
                     "reason": block_reason,
                     "checked_at": outcome["checked_at"],
                     "names": [product["name"] or outcome.get("name") or product["product_id"]],
                 }
-                log.warning("[%s] circuit breaker tripped: %s (skipping remaining items)", domain, block_reason)
+                log.warning("[%s] circuit breaker tripped: %s (skipping remaining items)", circuit_domain, block_reason)
         except Exception as exc:
             errors += 1
             log.error("[%s] ERROR: %s", product["product_id"], exc)

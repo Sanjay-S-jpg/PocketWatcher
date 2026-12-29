@@ -24,7 +24,9 @@ def closing_connect(path):
 class TestHelpers(unittest.TestCase):
     def test_domain_key(self):
         self.assertEqual(tracker.domain_key("https://www.flipkart.com/x"), "flipkart.com")
+        self.assertEqual(tracker.domain_key("https://dl.flipkart.com/s/abc"), "flipkart.com")
         self.assertEqual(tracker.domain_key("https://amazon.in/dp/B000000001"), "amazon.in")
+        self.assertEqual(tracker.domain_key("https://amzn.in/d/0gnqMJz5"), "amazon.in")
         self.assertEqual(tracker.domain_key(""), "unknown")
 
     def test_interleave_by_domain(self):
@@ -45,7 +47,9 @@ class TestHelpers(unittest.TestCase):
         self.assertEqual(tracker._classify_block_error("x", "captcha")[0], "captcha")
         self.assertEqual(tracker._classify_block_error("x", "blocked_429")[0], "blocked_429")
         self.assertEqual(tracker._classify_block_error("x", "blocked_403")[0], "blocked_403")
+        self.assertEqual(tracker._classify_block_error("x", "blocked_529")[0], "blocked_529")
         self.assertEqual(tracker._classify_block_error("HTTP 429 Too Many")[0], "blocked_429")
+        self.assertEqual(tracker._classify_block_error("529 Server Error")[0], "blocked_529")
         self.assertEqual(tracker._classify_block_error("Robot Check")[0], "captcha")
         self.assertEqual(tracker._classify_block_error("404 not found"), (None, None))
 
@@ -175,6 +179,36 @@ class TestCircuitBreakerAndSnapshots(unittest.TestCase):
             tracker.process_product(prod, None, notify_on_block=True)
             tracker.process_product(prod, None, notify_on_block=True)
         self.assertEqual(len(sent), 1)
+
+    def test_short_link_529_does_not_pause_canonical_flipkart_domain(self):
+        products = [
+            {"product_id": "s1", "name": "Short FK", "url": "https://dl.flipkart.com/s/abc", "target_price": 100},
+            {"product_id": "f1", "name": "FK 1", "url": "https://www.flipkart.com/1?pid=1", "target_price": 100},
+        ]
+        scraped = []
+        sent = []
+
+        def fake_scrape(url, session=None):
+            scraped.append(url)
+            if "dl.flipkart.com" in url:
+                return {"ok": False, "name": None, "price": None, "error": "529 Server Error", "blocked": "blocked_529", "html": None, "resolved_url": None}
+            return {"ok": True, "name": "FK 1", "price": 500.0, "error": None, "blocked": None, "html": "<html>ok</html>", "resolved_url": None}
+
+        with patch.object(tracker, "LOG_PATH", self.tmp_log), patch.object(
+            tracker, "RAW_HTML_DIR", self.tmp_raw
+        ), patch.object(tracker, "PRODUCT_DELAY_SECONDS", 0), patch.object(
+            tracker, "load_products", lambda: [dict(p) for p in products]
+        ), patch.object(scrapers, "scrape", fake_scrape), patch.object(
+            notify, "send_message", lambda msg, chat_id=None: sent.append(msg)
+        ), patch.object(tracker, "_backfill_name", lambda p, n: None), patch.object(
+            db, "save_price", lambda pid, price, ok=True, checked_at=None, error=None: self._save(pid, price, ok, checked_at, error)
+        ), patch.object(db, "get_prices", lambda pid, limit=None: self._get(pid)), patch.object(
+            db, "alert_already_sent", lambda pid, rule, day: self._alert_exists(pid, rule, day)
+        ), patch.object(db, "record_alert", lambda pid, rule, price, sent_at=None: self._alert_add(pid, rule, price, sent_at)):
+            self.assertEqual(tracker.main(), 0)
+            self.assertIn("https://www.flipkart.com/1?pid=1", scraped)
+            self.assertEqual(len(sent), 1)
+            self.assertIn("SITE PAUSED: dl.flipkart.com", sent[0])
 
     def _save(self, pid, price, ok, checked_at, error):
         checked_at = checked_at or db.now_iso()

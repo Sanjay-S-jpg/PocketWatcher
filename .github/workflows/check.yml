@@ -30,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
 
       - uses: actions/setup-python@v5
@@ -105,15 +106,20 @@ jobs:
           import csv, json
           from pathlib import Path
           names = {}
+          urls = {}
           p = Path("products.csv")
           if p.exists():
               with p.open(newline="", encoding="utf-8-sig") as handle:
                   for row in csv.DictReader(handle):
                       pid = (row.get("product_id") or "").strip()
                       name = (row.get("name") or "").strip()
+                      url = (row.get("url") or "").strip()
                       if pid and name:
                           names[pid] = name
+                      if pid and url:
+                          urls[pid] = url
           Path("/tmp/pw_backup/names.json").write_text(json.dumps(names, ensure_ascii=False), encoding="utf-8")
+          Path("/tmp/pw_backup/urls.json").write_text(json.dumps(urls, ensure_ascii=False), encoding="utf-8")
           EOF
 
           git config user.name "github-actions[bot]"
@@ -134,11 +140,18 @@ jobs:
             python - <<'EOF'
           import csv, json
           from pathlib import Path
+          from urllib.parse import urlparse
+          SHORT_HOSTS = {"amzn.in", "amzn.to", "amzn.eu", "a.co", "dl.flipkart.com", "fkrt.it", "fkrt.cc", "fkrt.co"}
+          def is_short(u):
+              h = (urlparse((u or "").strip()).hostname or "").lower()
+              return h.removeprefix("www.") in SHORT_HOSTS
           names_file = Path("/tmp/pw_backup/names.json")
+          urls_file = Path("/tmp/pw_backup/urls.json")
           csv_file = Path("products.csv")
-          if not names_file.exists() or not csv_file.exists():
+          if not csv_file.exists():
               raise SystemExit(0)
-          names = json.loads(names_file.read_text(encoding="utf-8"))
+          names = json.loads(names_file.read_text(encoding="utf-8")) if names_file.exists() else {}
+          urls = json.loads(urls_file.read_text(encoding="utf-8")) if urls_file.exists() else {}
           with csv_file.open(newline="", encoding="utf-8-sig") as handle:
               reader = csv.DictReader(handle)
               fieldnames = reader.fieldnames or ["product_id", "name", "url", "target_price"]
@@ -148,6 +161,11 @@ jobs:
               pid = (row.get("product_id") or "").strip()
               if pid in names and not (row.get("name") or "").strip():
                   row["name"] = names[pid]
+                  changed = True
+              current_url = (row.get("url") or "").strip()
+              resolved = urls.get(pid, "")
+              if resolved and is_short(current_url) and not is_short(resolved):
+                  row["url"] = resolved
                   changed = True
           if changed:
               with csv_file.open("w", newline="", encoding="utf-8") as handle:

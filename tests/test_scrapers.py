@@ -392,5 +392,80 @@ class TestScrapeFlow(unittest.TestCase):
         self.assertEqual(res["html"], html)
 
 
+class TestShortUrls(unittest.TestCase):
+    def test_is_short_url_and_canonical_domain(self):
+        self.assertTrue(scrapers.is_short_url("https://amzn.in/d/0gnqMJz5"))
+        self.assertTrue(scrapers.is_short_url("https://dl.flipkart.com/s/Us!jxiuuuN"))
+        self.assertFalse(scrapers.is_short_url("https://www.amazon.in/dp/B00HFPIIOI"))
+        self.assertEqual(scrapers.canonical_domain("https://amzn.in/d/0gnqMJz5"), "amazon.in")
+        self.assertEqual(scrapers.canonical_domain("https://dl.flipkart.com/s/abc"), "flipkart.com")
+        self.assertEqual(scrapers.canonical_domain("https://www.flipkart.com/item?pid=1"), "flipkart.com")
+
+    def test_scrape_resolves_short_url_and_uses_final_host(self):
+        html = (
+            "<html><span id='productTitle'>Mouse</span>"
+            "<div id='corePrice_feature_div'><span class='a-offscreen'>₹799</span></div></html>"
+        )
+        calls = []
+
+        class FakeSess:
+            headers = {"User-Agent": "test"}
+
+            def get(self, url, headers=None, allow_redirects=True, timeout=20):
+                calls.append((url, allow_redirects))
+                resp = FakeResponse(
+                    301,
+                    {"Location": "https://www.amazon.in/dp/B00HFPIIOI?ref=cm_sw_r_share"},
+                )
+                return resp
+
+        with patch.object(scrapers, "fetch_html", lambda u, session=None: html):
+            res = scrapers.scrape("https://amzn.in/d/0gnqMJz5", session=FakeSess())
+
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["name"], "Mouse")
+        self.assertEqual(res["price"], 799.0)
+        self.assertEqual(res["resolved_url"], "https://www.amazon.in/dp/B00HFPIIOI")
+        self.assertEqual(calls, [("https://amzn.in/d/0gnqMJz5", False)])
+
+    def test_short_url_529_stops_immediately_without_fallback(self):
+        calls = {"get": 0, "pw": 0}
+
+        class FakeSess:
+            headers = {"User-Agent": "test"}
+
+            def get(self, url, headers=None, allow_redirects=True, timeout=20):
+                calls["get"] += 1
+                return FakeResponse(529)
+
+        with patch.dict("os.environ", {"PLAYWRIGHT_FALLBACK": "1"}), patch.object(
+            scrapers, "fetch_html_playwright", lambda u: calls.__setitem__("pw", calls["pw"] + 1)
+        ):
+            res = scrapers.scrape("https://dl.flipkart.com/s/Us!jxiuuuN", session=FakeSess())
+
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["blocked"], "blocked_529")
+        self.assertIn("529", res["error"])
+        self.assertEqual(calls, {"get": 1, "pw": 0})
+
+    def test_529_on_regular_url_stops_immediately_no_fallback(self):
+        calls = {"http": 0, "pw": 0}
+
+        def fake_http(url, session=None):
+            calls["http"] += 1
+            raise make_http_error(529)
+
+        with patch.dict("os.environ", {"PLAYWRIGHT_FALLBACK": "1"}), patch.object(
+            scrapers, "fetch_html", fake_http
+        ), patch.object(
+            scrapers, "fetch_html_playwright", lambda u: calls.__setitem__("pw", calls["pw"] + 1)
+        ):
+            res = scrapers.scrape("https://www.flipkart.com/item?pid=ABC")
+
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["blocked"], "blocked_529")
+        self.assertEqual(calls, {"http": 1, "pw": 0})
+
+
 if __name__ == "__main__":
     unittest.main()

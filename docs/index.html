@@ -465,7 +465,7 @@
         Track product
       </button>
     </form>
-    <div class="hint"><b>Amazon &amp; Flipkart</b> links work best. The page reads and updates your public GitHub repo; click <b>Connect</b> once with a fine-grained token (Contents: read &amp; write) to enable adding, removing and checking. The token stays in this browser only.</div>
+    <div class="hint"><b>Amazon &amp; Flipkart</b> links work best (mobile share links like <code>amzn.in</code> are resolved automatically; for Flipkart, full browser URLs are more reliable than <code>dl.flipkart.com</code>). The page reads and updates your public GitHub repo; click <b>Connect</b> once with a fine-grained token (Contents: read &amp; write) to enable adding, removing and checking. The token stays in this browser only.</div>
   </aside>
 
   <section class="content">
@@ -539,6 +539,18 @@
   let lastGeneratedAt = null;
   let stateLoaded = false;
   let pendingDeleteId = null;
+  let checkInFlight = false;
+
+  const SHORT_HOSTS = new Set(["amzn.in", "amzn.to", "amzn.eu", "a.co", "dl.flipkart.com", "fkrt.it", "fkrt.cc", "fkrt.co"]);
+
+  function isShortUrl(url) {
+    try {
+      const host = new URL(String(url || "").trim()).hostname.toLowerCase().replace(/^www\./, "");
+      return SHORT_HOSTS.has(host);
+    } catch (error) {
+      return false;
+    }
+  }
 
   function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -562,9 +574,13 @@
 
   function storeOf(url) {
     try {
-      const host = new URL(url).hostname.replace(/^www\./, "");
-      if (host.includes("amazon.")) return { key: "amazon", label: "Amazon" };
-      if (host.includes("flipkart.")) return { key: "flipkart", label: "Flipkart" };
+      const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      if (host.includes("amazon.") || host === "amzn.in" || host === "amzn.to" || host === "amzn.eu" || host === "a.co") {
+        return { key: "amazon", label: "Amazon" };
+      }
+      if (host.includes("flipkart.") || host === "fkrt.it" || host === "fkrt.cc" || host === "fkrt.co") {
+        return { key: "flipkart", label: "Flipkart" };
+      }
       return { key: "other", label: host };
     } catch (error) {
       return { key: "other", label: "Store" };
@@ -586,6 +602,15 @@
   function setLoading(button, loading) {
     button.disabled = loading;
     button.classList.toggle("loading", loading);
+  }
+
+  function setCheckControlsBusy(busy, activeButton) {
+    checkInFlight = busy;
+    checkAllBtn.disabled = busy;
+    for (const btn of gridEl.querySelectorAll('button[data-action="check"]')) {
+      btn.disabled = busy;
+    }
+    if (activeButton) activeButton.classList.toggle("loading", busy);
   }
 
   function getToken() {
@@ -845,6 +870,7 @@
     }
     if (text.includes("429")) return "rate limited by site (HTTP 429).";
     if (text.includes("403")) return "access forbidden by site (HTTP 403).";
+    if (text.includes("529")) return "short link blocked/overloaded by site (HTTP 529) — try pasting the full product URL from your browser.";
     if (text.includes("503")) return "site temporarily unavailable (HTTP 503).";
     const short = String(raw).replace(/https?:\/\/\S+/g, "[url]").trim();
     return short.length > 110 ? short.slice(0, 107) + "..." : short;
@@ -1017,7 +1043,12 @@
       stateLoaded = true;
       render();
       addForm.reset();
-      toast('Added "' + (name || url) + '". Running the first price check - this takes up to a minute...', "success");
+      toast(
+        isShortUrl(url)
+          ? 'Added "' + (name || url) + '". Resolving short link and running first check (takes up to a minute)...'
+          : 'Added "' + (name || url) + '". Running the first price check - this takes up to a minute...',
+        "success"
+      );
       const result = await triggerAndWait(token, productId, 240000);
       if (result.timedOut) {
         toast("The check is still running. Refresh in a minute to see the price.", "info");
@@ -1048,12 +1079,16 @@
       return;
     }
     if (button.dataset.action === "check") {
+      if (checkInFlight) {
+        toast("A price check is already running. Please wait for it to finish.", "info");
+        return;
+      }
       const token = getToken();
       if (!token) {
         showTokenDialog("Connect a GitHub token to trigger checks.");
         return;
       }
-      setLoading(button, true);
+      setCheckControlsBusy(true, button);
       try {
         const result = await triggerAndWait(token, null, 240000);
         if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
@@ -1068,7 +1103,7 @@
       } catch (error) {
         toast(error.message, "error");
       } finally {
-        setLoading(button, false);
+        setCheckControlsBusy(false, button);
       }
     }
   });
@@ -1113,6 +1148,10 @@
   });
 
   checkAllBtn.addEventListener("click", async () => {
+    if (checkInFlight) {
+      toast("A price check is already running. Please wait for it to finish.", "info");
+      return;
+    }
     const token = getToken();
     if (!token) {
       showTokenDialog("Connect a GitHub token to trigger checks.");
@@ -1122,7 +1161,7 @@
       toast("Add a product first.", "info");
       return;
     }
-    setLoading(checkAllBtn, true);
+    setCheckControlsBusy(true, checkAllBtn);
     try {
       const result = await triggerAndWait(token, null, 240000);
       if (result.timedOut) toast("The check is still running. Refresh in a minute.", "warn");
@@ -1137,7 +1176,7 @@
     } catch (error) {
       toast(error.message, "error");
     } finally {
-      setLoading(checkAllBtn, false);
+      setCheckControlsBusy(false, checkAllBtn);
     }
   });
 
