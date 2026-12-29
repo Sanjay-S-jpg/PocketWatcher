@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T12:12:53+05:30",
+  "generated_at": "2026-12-29T13:27:12+05:30",
   "products": [
     {
       "product_id": "skullcandy-method-360-anc",
@@ -13,10 +13,11 @@
       "lowest": 11999.0,
       "usual": 11999.0,
       "readings": 23,
-      "last_checked": "2026-12-29T12:11:48+05:30",
+      "last_checked": "2026-12-29T13:26:08+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "blocked by site (captcha/robot check)"
+      "last_error": "blocked by site (captcha/robot check)",
+      "in_stock": null
     },
     {
       "product_id": "flipkart-watgfsrqzyynggzg",
@@ -29,11 +30,12 @@
       "change_pct": 0.0,
       "lowest": 1219.0,
       "usual": 1559.0,
-      "readings": 25,
-      "last_checked": "2026-12-29T12:11:57+05:30",
+      "readings": 26,
+      "last_checked": "2026-12-29T13:26:18+05:30",
       "last_ok": true,
       "last_price": 1559.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "flipkart-perg7zvfzqdkuzh8",
@@ -46,11 +48,12 @@
       "change_pct": 0.0,
       "lowest": 292.0,
       "usual": 292.0,
-      "readings": 16,
-      "last_checked": "2026-12-29T12:12:06+05:30",
+      "readings": 17,
+      "last_checked": "2026-12-29T13:26:26+05:30",
       "last_ok": true,
       "last_price": 292.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "flipkart-acchh6bpkjrzkg9n",
@@ -63,11 +66,12 @@
       "change_pct": 0.0,
       "lowest": 1499.0,
       "usual": 1499.0,
-      "readings": 16,
-      "last_checked": "2026-12-29T12:12:15+05:30",
+      "readings": 17,
+      "last_checked": "2026-12-29T13:26:35+05:30",
       "last_ok": true,
       "last_price": 1499.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "flipkart-acchgfh44uaq6ryd",
@@ -80,11 +84,12 @@
       "change_pct": 0.0,
       "lowest": 1099.0,
       "usual": 1099.0,
-      "readings": 16,
-      "last_checked": "2026-12-29T12:12:25+05:30",
+      "readings": 17,
+      "last_checked": "2026-12-29T13:26:44+05:30",
       "last_ok": true,
       "last_price": 1099.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "flipkart-sglhede9cerrf7nt",
@@ -97,11 +102,12 @@
       "change_pct": 0.0,
       "lowest": 253.0,
       "usual": 253.0,
-      "readings": 16,
-      "last_checked": "2026-12-29T12:12:33+05:30",
+      "readings": 17,
+      "last_checked": "2026-12-29T13:26:53+05:30",
       "last_ok": true,
       "last_price": 253.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "flipkart-watfuqewbyfz7gfj",
@@ -114,11 +120,12 @@
       "change_pct": 0.0,
       "lowest": 849.0,
       "usual": 889.0,
-      "readings": 16,
-      "last_checked": "2026-12-29T12:12:42+05:30",
+      "readings": 17,
+      "last_checked": "2026-12-29T13:27:02+05:30",
       "last_ok": true,
       "last_price": 889.0,
-      "last_error": null
+      "last_error": null,
+      "in_stock": true
     },
     {
       "product_id": "amazon-b0d2mw6l54",
@@ -132,10 +139,11 @@
       "lowest": 6999.0,
       "usual": 6999.0,
       "readings": 3,
-      "last_checked": "2026-12-29T12:11:57+05:30",
+      "last_checked": "2026-12-29T13:26:18+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run",
+      "in_stock": null
     },
     {
       "product_id": "amazon-b0f48nmfrm",
@@ -149,10 +157,11 @@
       "lowest": 699.0,
       "usual": 699.0,
       "readings": 8,
-      "last_checked": "2026-12-29T12:12:06+05:30",
+      "last_checked": "2026-12-29T13:26:26+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run",
+      "in_stock": null
     },
     {
       "product_id": "0gnqmjz5-12b0f0",
@@ -166,10 +175,11 @@
       "lowest": null,
       "usual": null,
       "readings": 0,
-      "last_checked": "2026-12-29T12:12:15+05:30",
+      "last_checked": "2026-12-29T13:26:35+05:30",
       "last_ok": false,
       "last_price": null,
-      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
+      "last_error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run",
+      "in_stock": null
     },
     {
       "product_id": "us-jxiuuun-7e275b",
@@ -183,10 +193,11 @@
       "lowest": 1292.0,
       "usual": 1292.0,
       "readings": 1,
-      "last_checked": "2026-12-29T12:12:51+05:30",
-      "last_ok": true,
-      "last_price": 1292.0,
-      "last_error": null
+      "last_checked": "2026-12-29T13:27:10+05:30",
+      "last_ok": false,
+      "last_price": null,
+      "last_error": "product currently unavailable (out of stock)",
+      "in_stock": false
     }
   ]
 }
