@@ -183,6 +183,7 @@ class TestCircuitBreakerAndSnapshots(unittest.TestCase):
     def test_short_link_529_does_not_pause_canonical_flipkart_domain(self):
         products = [
             {"product_id": "s1", "name": "Short FK", "url": "https://dl.flipkart.com/s/abc", "target_price": 100},
+            {"product_id": "s2", "name": "Short FK 2", "url": "https://dl.flipkart.com/s/def", "target_price": 100},
             {"product_id": "f1", "name": "FK 1", "url": "https://www.flipkart.com/1?pid=1", "target_price": 100},
         ]
         scraped = []
@@ -206,9 +207,14 @@ class TestCircuitBreakerAndSnapshots(unittest.TestCase):
             db, "alert_already_sent", lambda pid, rule, day: self._alert_exists(pid, rule, day)
         ), patch.object(db, "record_alert", lambda pid, rule, price, sent_at=None: self._alert_add(pid, rule, price, sent_at)):
             self.assertEqual(tracker.main(), 0)
-            self.assertIn("https://www.flipkart.com/1?pid=1", scraped)
+            self.assertEqual(scraped, ["https://dl.flipkart.com/s/abc", "https://www.flipkart.com/1?pid=1"])
             self.assertEqual(len(sent), 1)
             self.assertIn("SITE PAUSED: dl.flipkart.com", sent[0])
+            self.assertIn("Products affected: 2", sent[0])
+            s2 = self._get("s2")
+            self.assertEqual(len(s2), 1)
+            self.assertIn("skipped:", s2[0]["error"])
+            self.assertIn("dl.flipkart.com", s2[0]["error"])
 
     def _save(self, pid, price, ok, checked_at, error):
         checked_at = checked_at or db.now_iso()

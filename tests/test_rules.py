@@ -94,6 +94,90 @@ class TestEvaluate(unittest.TestCase):
         self.assertTrue(rules.is_out_of_stock_error(oos))
         self.assertEqual(rules.evaluate(history, 500.0), [])
 
+    def test_blocks_http_restrictions_and_skips_do_not_trigger_broken_alert(self):
+        errors = [
+            "blocked by site (captcha/robot check)",
+            "fetch failed: 403 Client Error: Forbidden for url: https://www.amazon.in/dp/B000000001",
+            "fetch failed: 429 Client Error: Too Many Requests for url: https://www.flipkart.com/p?pid=1",
+            "fetch failed: 503 Server Error: Service Unavailable for url: https://www.amazon.in/dp/B000000001",
+            "fetch failed: 529 Server Error: Server Error for url: https://dl.flipkart.com/s/abc",
+            "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run",
+            "fetch failed: timeout; browser fallback failed: HTTP 429",
+        ]
+        for err in errors:
+            with self.subTest(error=err):
+                self.assertTrue(rules.is_ignored_broken_error(err))
+                history = [
+                    {**make_row(2, None, ok=False), "error": err},
+                    {**make_row(1, None, ok=False), "error": err},
+                    {**make_row(0, None, ok=False), "error": err},
+                ]
+                self.assertEqual(rules.evaluate(history, 500.0), [])
+
+    def test_mixed_captcha_and_price_not_found_does_not_false_trigger(self):
+        pnf = "price not found (page title: 'Item')"
+        captcha = "blocked by site (captcha/robot check)"
+        skipped = "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"
+
+        # 2 captchas + 1 price not found => only 1 genuine failure
+        self.assertEqual(
+            rules.evaluate(
+                [
+                    {**make_row(2, None, ok=False), "error": captcha},
+                    {**make_row(1, None, ok=False), "error": captcha},
+                    {**make_row(0, None, ok=False), "error": pnf},
+                ],
+                500.0,
+            ),
+            [],
+        )
+
+        # 2 price not found + 1 skip => latest is skipped, no broken alert
+        self.assertEqual(
+            rules.evaluate(
+                [
+                    {**make_row(2, None, ok=False), "error": pnf},
+                    {**make_row(1, None, ok=False), "error": pnf},
+                    {**make_row(0, None, ok=False), "error": skipped},
+                ],
+                500.0,
+            ),
+            [],
+        )
+
+        # 3 genuine price-not-found failures around a captcha still trigger broken
+        res = rules.evaluate(
+            [
+                {**make_row(3, None, ok=False), "error": pnf},
+                {**make_row(2, None, ok=False), "error": captcha},
+                {**make_row(1, None, ok=False), "error": pnf},
+                {**make_row(0, None, ok=False), "error": pnf},
+            ],
+            500.0,
+        )
+        self.assertEqual([r["rule"] for r in res], ["broken"])
+
+    def test_genuine_404_and_price_not_found_still_trigger_broken(self):
+        url_with_503 = "fetch failed: 404 Client Error: Not Found for url: https://example.com/item-503"
+        self.assertFalse(rules.is_ignored_broken_error(url_with_503))
+        history = [
+            {**make_row(2, None, ok=False), "error": url_with_503},
+            {**make_row(1, None, ok=False), "error": url_with_503},
+            {**make_row(0, None, ok=False), "error": url_with_503},
+        ]
+        self.assertEqual([r["rule"] for r in rules.evaluate(history, 500.0)], ["broken"])
+
+    def test_price_rules_unaffected_after_ignored_failures(self):
+        history = [
+            make_row(20, 1000.0),
+            make_row(10, 1000.0),
+            {**make_row(2, None, ok=False), "error": "blocked by site (captcha/robot check)"},
+            {**make_row(1, None, ok=False), "error": "skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run"},
+            make_row(0, 700.0),
+        ]
+        triggered = [r["rule"] for r in rules.evaluate(history, 750.0)]
+        self.assertEqual(triggered, ["target", "discount", "lowest"])
+
 
 if __name__ == "__main__":
     unittest.main()

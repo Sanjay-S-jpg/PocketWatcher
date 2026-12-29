@@ -159,6 +159,64 @@ class TestParsers(unittest.TestCase):
         )
         self.assertEqual(scrapers.parse_amazon(soup), ("Keyboard", 1299.0))
 
+    def test_amazon_prefers_selling_price_over_mrp_strike_and_supports_whole_span(self):
+        soup_mrp_first = BeautifulSoup(
+            """
+            <span id="productTitle">Earbuds</span>
+            <div id="corePrice_feature_div">
+              <span class="a-price a-text-price" data-a-strike="true"><span class="a-offscreen">₹9,999.00</span></span>
+              <span class="a-price priceToPay"><span class="a-offscreen">₹6,499.00</span></span>
+            </div>
+            """,
+            "lxml",
+        )
+        self.assertEqual(scrapers.parse_amazon(soup_mrp_first), ("Earbuds", 6499.0))
+
+        soup_whole_only = BeautifulSoup(
+            """
+            <span id="productTitle">Watch</span>
+            <div id="corePriceDisplay_desktop_feature_div">
+              <span class="a-price a-text-price"><span class="a-offscreen">₹2,999.00</span></span>
+              <span class="a-price priceToPay">
+                <span class="a-price-whole">1,599<span class="a-price-decimal">.</span></span>
+                <span class="a-price-fraction">50</span>
+              </span>
+            </div>
+            """,
+            "lxml",
+        )
+        self.assertEqual(scrapers.parse_amazon(soup_whole_only), ("Watch", 1599.5))
+
+        soup_mrp_only = BeautifulSoup(
+            """
+            <span id="productTitle">MRP Only</span>
+            <div id="corePrice_feature_div">
+              <span class="a-price a-text-price" data-a-strike="true"><span class="a-offscreen">₹9,999.00</span></span>
+            </div>
+            """,
+            "lxml",
+        )
+        self.assertEqual(scrapers.parse_amazon(soup_mrp_only), ("MRP Only", None))
+
+    def test_amazon_apex_and_buybox_selectors(self):
+        apex = BeautifulSoup(
+            """
+            <span id="productTitle">Apex Item</span>
+            <div class="apexPriceToPay"><span class="a-offscreen">₹2,499.00</span></div>
+            """,
+            "lxml",
+        )
+        self.assertEqual(scrapers.parse_amazon(apex), ("Apex Item", 2499.0))
+
+        buybox = BeautifulSoup(
+            """
+            <span id="productTitle">Buybox Item</span>
+            <span id="price_inside_buybox">₹3,199.00</span>
+            """,
+            "lxml",
+        )
+        self.assertEqual(scrapers.parse_amazon(buybox), ("Buybox Item", 3199.0))
+
     def test_amazon_unavailable_ignores_decoy_and_jsonld(self):
         soup = BeautifulSoup(
             """
@@ -299,8 +357,8 @@ class TestScrapeFlow(unittest.TestCase):
         self.assertIsNone(res["blocked"])
         self.assertEqual(calls, {"http": 1, "pw": 0})
 
-    def test_503_retries_requests_but_skips_playwright(self):
-        calls = {"http": 0, "pw": 0}
+    def test_503_retries_once_and_skips_playwright(self):
+        calls = {"http": 0, "pw": 0, "sleeps": []}
 
         def fake_http(url, session=None):
             calls["http"] += 1
@@ -308,11 +366,26 @@ class TestScrapeFlow(unittest.TestCase):
 
         with patch.object(scrapers, "fetch_html", fake_http), patch.object(
             scrapers, "fetch_html_playwright", lambda u: calls.__setitem__("pw", calls["pw"] + 1)
-        ), patch.object(scrapers.time, "sleep", lambda s: None):
+        ), patch.object(scrapers.time, "sleep", lambda s: calls["sleeps"].append(s)):
             res = scrapers.scrape("https://www.amazon.in/dp/B000000001")
 
         self.assertFalse(res["ok"])
-        self.assertEqual(calls, {"http": 3, "pw": 0})
+        self.assertEqual(calls, {"http": 2, "pw": 0, "sleeps": [scrapers.RETRY_DELAYS[0]]})
+
+    def test_503_with_long_retry_after_stops_immediately(self):
+        calls = {"http": 0, "pw": 0, "sleeps": []}
+
+        def fake_http(url, session=None):
+            calls["http"] += 1
+            raise make_http_error(503, {"Retry-After": "120"})
+
+        with patch.object(scrapers, "fetch_html", fake_http), patch.object(
+            scrapers, "fetch_html_playwright", lambda u: calls.__setitem__("pw", calls["pw"] + 1)
+        ), patch.object(scrapers.time, "sleep", lambda s: calls["sleeps"].append(s)):
+            res = scrapers.scrape("https://www.amazon.in/dp/B000000001")
+
+        self.assertFalse(res["ok"])
+        self.assertEqual(calls, {"http": 1, "pw": 0, "sleeps": []})
 
     def test_captcha_stops_immediately_no_fallback(self):
         calls = {"http": 0, "pw": 0}

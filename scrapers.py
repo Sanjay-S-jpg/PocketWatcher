@@ -351,6 +351,50 @@ def is_amazon_unavailable(soup):
     return False
 
 
+def _is_strikethrough(node):
+    cur = node
+    while cur is not None and getattr(cur, "attrs", None) is not None:
+        classes = cur.get("class") or []
+        if "a-text-price" in classes or "basisPrice" in classes:
+            return True
+        if cur.get("data-a-strike") == "true":
+            return True
+        cur = cur.parent
+    return False
+
+
+def _first_non_strike_offscreen(soup, container_selectors):
+    for selector in container_selectors:
+        for container in soup.select(selector):
+            for node in container.select(".a-offscreen"):
+                if _is_strikethrough(node):
+                    continue
+                text = node.get_text(strip=True)
+                if text:
+                    return text
+    return None
+
+
+def _amazon_whole_price(soup, container_selectors):
+    for selector in container_selectors:
+        for container in soup.select(selector):
+            if _is_strikethrough(container):
+                continue
+            whole_node = container.select_one(".a-price-whole")
+            if not whole_node:
+                continue
+            whole = whole_node.get_text(strip=True).rstrip(".")
+            if not whole:
+                continue
+            frac_node = container.select_one(".a-price-fraction")
+            frac = frac_node.get_text(strip=True) if frac_node else ""
+            raw = f"{whole}.{frac}" if frac else whole
+            price = parse_price(raw)
+            if price is not None:
+                return price
+    return None
+
+
 def parse_amazon(soup):
     name = _first(soup, ["#productTitle"])
     if is_amazon_unavailable(soup):
@@ -358,14 +402,41 @@ def parse_amazon(soup):
     price_text = _first(
         soup,
         [
-            "#corePrice_feature_div .a-offscreen",
-            "#corePriceDisplay_desktop_feature_div .a-price .a-offscreen",
+            "#corePrice_feature_div .priceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .priceToPay .a-offscreen",
+            "#corePrice_feature_div .apexPriceToPay .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .apexPriceToPay .a-offscreen",
+            "#corePrice_feature_div .a-price:not(.a-text-price):not([data-a-strike='true']) .a-offscreen",
+            "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price):not([data-a-strike='true']) .a-offscreen",
             ".priceToPay .a-offscreen",
+            ".apexPriceToPay .a-offscreen",
+            "#tp_price_block_total_price_ww .a-offscreen",
+            "#price_inside_buybox",
+            "#newBuyBoxPrice",
             "#priceblock_ourprice",
             "#priceblock_dealprice",
+            "#priceblock_saleprice",
         ],
     )
+    if not price_text:
+        price_text = _first_non_strike_offscreen(
+            soup,
+            [
+                "#corePrice_feature_div",
+                "#corePriceDisplay_desktop_feature_div",
+            ],
+        )
     price = parse_price(price_text)
+    if price is None:
+        price = _amazon_whole_price(
+            soup,
+            [
+                "#corePrice_feature_div .priceToPay",
+                "#corePriceDisplay_desktop_feature_div .priceToPay",
+                "#corePrice_feature_div .a-price:not(.a-text-price):not([data-a-strike='true'])",
+                "#corePriceDisplay_desktop_feature_div .a-price:not(.a-text-price):not([data-a-strike='true'])",
+            ],
+        )
     if price is None or not name:
         ld_name, ld_price = parse_jsonld(soup)
         name = name or ld_name
@@ -438,6 +509,7 @@ def scrape(url, session=None):
     html = None
     allow_browser_fallback = True
     rate_limit_retried = False
+    server_503_retried = False
 
     if is_short_url(effective_url):
         resolved_url, prefetched_html, resolve_err = _expand_short_url(effective_url, session=session)
@@ -485,6 +557,15 @@ def scrape(url, session=None):
             if status == 529:
                 result["blocked"] = "blocked_529"
                 break
+            if status == 503:
+                if server_503_retried or last_attempt:
+                    break
+                delay, too_long = _retry_after_seconds(resp, RETRY_DELAYS[attempt])
+                if too_long:
+                    break
+                server_503_retried = True
+                time.sleep(delay)
+                continue
             if status is not None and status not in RETRY_STATUSES:
                 return result
             if not last_attempt:

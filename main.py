@@ -320,17 +320,23 @@ def main():
 
     for product in ordered:
         domain = domain_key(product["url"])
+        raw_host = _raw_host(product["url"])
         name = product["name"] or product["product_id"]
 
-        if domain in blocked_domains:
-            entry = blocked_domains[domain]
+        blocked_key = (
+            domain
+            if domain in blocked_domains
+            else (raw_host if raw_host in blocked_domains else None)
+        )
+        if blocked_key is not None:
+            entry = blocked_domains[blocked_key]
             entry["names"].append(name)
             try:
                 _finalize_product(
                     product,
                     ok=False,
                     price=None,
-                    error=f"skipped: {entry['reason']} on {domain} earlier in this run",
+                    error=f"skipped: {entry['reason']} on {blocked_key} earlier in this run",
                     block_info=(entry["rule"], entry["reason"]),
                     notify_on_block=False,
                 )

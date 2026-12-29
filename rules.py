@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from statistics import median
 
@@ -5,6 +6,23 @@ MIN_HISTORY_DAYS = 14
 MEDIAN_WINDOW_DAYS = 30
 DISCOUNT_FRACTION = 0.15
 BROKEN_RUNS = 3
+
+_BLOCK_ERROR_MARKERS = (
+    "captcha",
+    "robot check",
+    "blocked by site",
+    "rate limited",
+    "too many requests",
+    "access forbidden",
+    "service unavailable",
+    "site overloaded",
+)
+
+_TRANSIENT_HTTP_RE = re.compile(
+    r"(?:^|\bfetch failed:\s*|\bhttp\s+)(?:403|429|502|503|504|529)\b"
+    r"|\b(?:403|429|502|503|504|529)\s+(?:client|server)\s+error\b",
+    re.I,
+)
 
 
 def _parse(ts):
@@ -18,6 +36,18 @@ def _valid(history):
 def is_out_of_stock_error(error):
     text = (error or "").lower()
     return "out of stock" in text or "currently unavailable" in text
+
+
+def is_ignored_broken_error(error):
+    """Errors caused by blocks, rate limits, temporary HTTP errors, or circuit-breaker skips."""
+    text = (error or "").strip().lower()
+    if not text:
+        return False
+    if text.startswith("skipped:") and "earlier in this run" in text:
+        return True
+    if any(marker in text for marker in _BLOCK_ERROR_MARKERS):
+        return True
+    return bool(_TRANSIENT_HTTP_RE.search(text))
 
 
 def _span_days(valid):
@@ -70,12 +100,18 @@ def evaluate(history, target_price):
 
     last = history[-1]
     if not last["ok"] or last["price"] is None:
-        if is_out_of_stock_error(last.get("error")):
+        last_error = last.get("error")
+        if is_out_of_stock_error(last_error) or is_ignored_broken_error(last_error):
             return []
         trailing = 0
         for row in reversed(history):
-            if row["ok"]:
+            if row["ok"] and row["price"] is not None:
                 break
+            row_error = row.get("error")
+            if is_out_of_stock_error(row_error):
+                break
+            if is_ignored_broken_error(row_error):
+                continue
             trailing += 1
         if trailing >= BROKEN_RUNS:
             return [
