@@ -350,3 +350,16 @@
 2027-01-01 15:26:44 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2027-01-01T15:26:44+05:30 price=759.00
 2027-01-01 15:26:53 INFO [us-jxiuuun-7e275b] checked_at=2027-01-01T15:26:53+05:30 price=FAILED (product currently unavailable (out of stock))
 2027-01-01 15:26:55 INFO [amazon.in] domain block summary sent: Blocked by CAPTCHA / robot check (4 products)
+2027-01-02 13:09:34 INFO [skullcandy-method-360-anc] checked_at=2027-01-02T13:09:34+05:30 price=FAILED (blocked by site (captcha/robot check))
+2027-01-02 13:09:34 WARNING [amazon.in] circuit breaker tripped: Blocked by CAPTCHA / robot check (skipping remaining items)
+2027-01-02 13:09:43 INFO [flipkart-watgfsrqzyynggzg] checked_at=2027-01-02T13:09:43+05:30 price=1269.00
+2027-01-02 13:09:43 INFO [amazon-b0d2mw6l54] checked_at=2027-01-02T13:09:43+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2027-01-02 13:09:52 INFO [flipkart-perg7zvfzqdkuzh8] checked_at=2027-01-02T13:09:52+05:30 price=292.00
+2027-01-02 13:09:52 INFO [amazon-b0f48nmfrm] checked_at=2027-01-02T13:09:52+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2027-01-02 13:10:01 INFO [flipkart-acchh6bpkjrzkg9n] checked_at=2027-01-02T13:10:01+05:30 price=1499.00
+2027-01-02 13:10:01 INFO [0gnqmjz5-12b0f0] checked_at=2027-01-02T13:10:01+05:30 price=FAILED (skipped: Blocked by CAPTCHA / robot check on amazon.in earlier in this run)
+2027-01-02 13:10:10 INFO [flipkart-acchgfh44uaq6ryd] checked_at=2027-01-02T13:10:10+05:30 price=1099.00
+2027-01-02 13:10:19 INFO [flipkart-sglhede9cerrf7nt] checked_at=2027-01-02T13:10:19+05:30 price=253.00
+2027-01-02 13:10:28 INFO [flipkart-watfuqewbyfz7gfj] checked_at=2027-01-02T13:10:28+05:30 price=759.00
+2027-01-02 13:10:36 INFO [us-jxiuuun-7e275b] checked_at=2027-01-02T13:10:36+05:30 price=FAILED (product currently unavailable (out of stock))
+2027-01-02 13:10:38 INFO [amazon.in] domain block summary sent: Blocked by CAPTCHA / robot check (4 products)
